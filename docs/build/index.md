@@ -62,6 +62,7 @@ Suivez les étapes dans l'ordre : chacune s'appuie sur la précédente.
 | 5. [Construire une API](controller-edu-api.md) | Une API JSON documentée au format OpenAPI | Codes de statut HTTP, format JSON, documentation d'API |
 | 6. [Construire une commande CLI](new-command-edu.md) | Une nouvelle commande `bin/edu` | Automatiser une tâche en ligne de commande |
 | 7. [Mettre des données en cache avec Redis](cache-redis.md) | Un batch de synchro `ville:sync` et une page servie depuis Redis | Le rôle d'un cache, la fraîcheur des données |
+| 8. [Stocker des documents avec MongoDB](mongodb.md) | Les villes et leurs monuments dans des documents MongoDB (Docker uniquement) | Base orientée documents, documents imbriqués, filtres et index |
 
 ## Tester son application
 

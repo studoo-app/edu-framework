@@ -115,8 +115,9 @@ Pour aller plus loin : [Construire une page](build/controller-edu.md) et [Constr
 | **Le CRUD** | Créer, lire, modifier et supprimer des données, de la base jusqu'au formulaire | `make:crud` |
 | **Le pattern PRG** (*Post/Redirect/Get*) | Rediriger après un formulaire pour éviter le double envoi | Même pattern (`redirectToRoute()`) |
 | **`CacheService`** (Redis, fichiers) | Mettre en cache des données issues de la base, gérer leur fraîcheur | Composant Cache (`RedisAdapter`) |
+| **`MongoService`** (MongoDB, Docker uniquement) | Stocker des documents JSON, imbriquer des données au lieu de les joindre, filtrer et indexer | Doctrine MongoDB ODM |
 
-Pour aller plus loin : [DatabaseService](build/dataservice.md), [Construire le CRUD](build/dataservice-select.md) et [Mettre des données en cache avec Redis](build/cache-redis.md).
+Pour aller plus loin : [DatabaseService](build/dataservice.md), [Construire le CRUD](build/dataservice-select.md), [Mettre des données en cache avec Redis](build/cache-redis.md) et [Stocker des documents avec MongoDB](build/mongodb.md).
 
 ## Les API
 
