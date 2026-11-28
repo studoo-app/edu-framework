@@ -70,6 +70,23 @@ class CreateDeployCommandTest extends TestCase
     }
 
     /**
+     * MongoDB : extension mongodb déclarée, section mongodb désactivée par défaut
+     * @return void
+     */
+    public function testSectionMongodb(): void
+    {
+        $this->assertEquals(Command::SUCCESS, $this->commandeTester->execute(['--domain' => 'mon-app.fr']));
+
+        $config = Yaml::parseFile($this->projectPath . 'frankendeploy.yaml');
+        $this->assertContains('mongodb', $config['php']['extensions']);
+        $this->assertSame(['enabled' => false, 'managed' => false], $config['mongodb']);
+        $this->assertStringContainsString(
+            'frankendeploy env set prod MONGODB_URI --from-stdin',
+            (string) file_get_contents($this->projectPath . 'frankendeploy.yaml')
+        );
+    }
+
+    /**
      * Sans les fichiers Docker du framework, un avertissement indique où les récupérer
      * @return void
      */

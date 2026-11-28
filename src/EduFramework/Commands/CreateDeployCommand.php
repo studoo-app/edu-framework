@@ -247,6 +247,7 @@ class CreateDeployCommand extends Command
                 - zip
                 - intl
                 - opcache
+                - mongodb
             {$databaseBlock}
             # Cache applicatif (CacheService) : FrankenDeploy ne fournit pas de serveur Redis.
             #   - par défaut, CACHE_DRIVER=file : cache dans var/cache/data, vidé à chaque déploiement
@@ -254,6 +255,16 @@ class CreateDeployCommand extends Command
             #       frankendeploy env set prod CACHE_DRIVER=redis
             #       frankendeploy env set prod REDIS_URL --from-stdin   (redis://:motdepasse@hote:6379/0)
             #     Si Redis devient injoignable, le site reste en ligne sans cache (erreur dans les logs)
+
+            # Base de documents MongoDB (MongoService), optionnelle : l'extension PHP mongodb
+            # est installée par le Dockerfile du projet.
+            #   - serveur MongoDB géré par FrankenDeploy : enabled: true et managed: true
+            #     (conteneur MongoDB sur le serveur, MONGODB_URI injectée automatiquement)
+            #   - serveur externe (MongoDB Atlas...) : enabled: true et managed: false, puis
+            #       frankendeploy env set prod MONGODB_URI --from-stdin   (mongodb+srv://...)
+            mongodb:
+              enabled: false
+              managed: false
 
             deploy:
             {$domainLine}

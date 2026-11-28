@@ -41,6 +41,16 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 5
+      mongo:
+        # https://hub.docker.com/_/mongo (tests de MongoService)
+        image: mongo:8
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1}).ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     strategy:
         fail-fast: true
         matrix:
@@ -55,7 +65,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php-versions }}
-          extensions: mbstring, xml, ctype, iconv, intl, pdo_sqlite, dom, filter, gd, iconv, json, mbstring, pdo, curl, excimer
+          extensions: mbstring, xml, ctype, iconv, intl, pdo_sqlite, dom, filter, gd, iconv, json, mbstring, pdo, curl, excimer, mongodb
         env:
           update: true
 
@@ -82,11 +92,18 @@ jobs:
       - name: Install dependencies
         run: composer self-update && composer install && composer dump-autoload
 
+      # mongodb/mongodb est seulement suggérée par le framework (elle exige l'extension mongodb) :
+      # elle est installée ici pour exécuter les tests d'intégration de MongoService
+      - name: Install MongoDB library
+        run: composer require --dev "mongodb/mongodb:^2.1" --no-interaction
+
       - name: Run tests and collect coverage
         # EDU_TEST_REDIS_* : serveur Redis des tests RedisCacheTest (ignorés s'il est injoignable)
+        # EDU_TEST_MONGODB_URI : serveur MongoDB des tests MongoServiceIntegrationTest
         env:
           EDU_TEST_REDIS_HOST: 127.0.0.1
           EDU_TEST_REDIS_PORT: 6379
+          EDU_TEST_MONGODB_URI: mongodb://127.0.0.1:27017
         run: vendor/bin/phpunit --coverage-clover clover.xml
 
       - name: Upload coverage to Codacy

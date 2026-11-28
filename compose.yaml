@@ -50,6 +50,10 @@ services:
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD:-}
       REDIS_DB: ${REDIS_DB:-0}
+      # Base de documents MongoDB (MongoService) : dans le réseau Docker, le serveur
+      # est joignable par le nom du service (mongo:27017)
+      MONGODB_URI: mongodb://mongo:27017
+      MONGODB_DB: ${MONGODB_DB:-app_db}
       # Caddy (voir Caddyfile) :
       #   ":80" => HTTP simple (dev) | "localhost" => HTTPS auto | "exemple.fr" => Let's Encrypt
       SERVER_NAME: ${SERVER_NAME:-:80}
@@ -64,6 +68,7 @@ services:
       MAILER_UI_PORT: ${MAILER_UI_PORT:-8025}
       MAILER_SMTP_PORT: ${MAILER_SMTP_PORT:-1025}
       REDIS_UI_PORT: ${REDIS_UI_PORT:-5540}
+      MONGO_UI_PORT: ${MONGO_UI_PORT:-8083}
     ports:
       - "${HTTP_PORT:-80}:80"        # HTTP
       - "${HTTPS_PORT:-443}:443"     # HTTPS
@@ -73,7 +78,7 @@ services:
       - ./Caddyfile:/etc/frankenphp/Caddyfile
       - caddy_data:/data
       - caddy_config:/config
-    # Pas de dépendance au service redis : l'application démarre même si Redis est arrêté
+    # Pas de dépendance aux services redis et mongo : l'application démarre même s'ils sont arrêtés
     # ou si son port est déjà utilisé (le cache n'ouvre une connexion qu'à sa première utilisation)
     depends_on:
       database:
@@ -202,8 +207,44 @@ services:
         condition: service_healthy
     restart: always
 
-# Volumes persistants pour Caddy (certificats et configuration) et Redis Insight (connexions)
+  mongo:
+    container_name: ${APP_NAME}-mongo
+    # Serveur MongoDB : base de documents (MongoService) - https://www.mongodb.com
+    image: mongo:8
+    ports:
+      # Port publié sur l'hôte : piloté par MONGODB_PORT du .env ; le conteneur écoute toujours sur 27017
+      - "${MONGODB_PORT:-27017}:27017"
+    volumes:
+      # Volume nommé : les fichiers de MongoDB dans un dossier monté depuis l'hôte posent
+      # des problèmes de droits et de performances sous Windows et macOS
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: always
+
+  mongo-express:
+    container_name: ${APP_NAME}-mongo-express
+    # Interface web pour explorer les documents MongoDB (voir MONGO_UI_PORT, http://localhost:8083)
+    image: mongo-express:latest
+    ports:
+      - "${MONGO_UI_PORT:-8083}:8081"
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://mongo:27017/
+      # Interface de développement, publiée uniquement sur la machine : sans authentification
+      ME_CONFIG_BASICAUTH: "false"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: always
+
+# Volumes persistants pour Caddy (certificats et configuration), Redis Insight (connexions)
+# et MongoDB (documents)
 volumes:
   caddy_data:
   caddy_config:
   redisinsight_data:
+  mongo_data:
