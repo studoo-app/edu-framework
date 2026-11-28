@@ -121,9 +121,8 @@ class CkeckStack
             return;
         }
 
-        $server = MongoService::getUri();
         // Le mot de passe éventuel de MONGODB_URI n'est jamais affiché
-        $server = (string) preg_replace('#//[^@/]*@#', '//***@', $server);
+        $server = MongoService::getMaskedUri();
         $this->symfonyStyle->writeln([
             '  [*] Extension mongodb et bibliothèque mongodb/mongodb installées',
             '  [*] Base de documents : ' . MongoService::getDatabaseName() . ' (variable MONGODB_DB)',

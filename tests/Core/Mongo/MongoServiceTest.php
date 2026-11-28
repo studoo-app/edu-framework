@@ -80,6 +80,7 @@ class MongoServiceTest extends TestCase
         $this->assertSame('mongodb://user:secret@mongo:27017/ecole?authSource=admin', MongoService::getUri());
         $this->assertSame('ecole', MongoService::getDatabaseName());
         $this->assertTrue(MongoService::isConfigured());
+        $this->assertSame('mongodb://***@mongo:27017/ecole?authSource=admin', MongoService::getMaskedUri());
     }
 
     /**

@@ -133,6 +133,16 @@ class MongoService
     }
 
     /**
+     * Adresse du serveur sans l'identifiant ni le mot de passe, pour l'affichage
+     * (Exemple : mongodb://***@mongo:27017/ecole)
+     * @return string
+     */
+    public static function getMaskedUri(): string
+    {
+        return (string) preg_replace('#//[^@/]*@#', '//***@', self::getUri());
+    }
+
+    /**
      * Nom de la base : MONGODB_DB, sinon le chemin de MONGODB_URI (mongodb://hote/ma_base), sinon app_db
      * @return string
      */

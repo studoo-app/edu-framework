@@ -12,6 +12,7 @@ use Studoo\EduFramework\Core\Cache\TraceableCache;
 use Studoo\EduFramework\Core\ConfigCore;
 use Studoo\EduFramework\Core\Controller\Request;
 use Studoo\EduFramework\Core\Logs\HttpRequestLogger;
+use Studoo\EduFramework\Core\Mongo\MongoCollector;
 use Studoo\EduFramework\Core\Profiler\CodeProfiler;
 use Studoo\EduFramework\Core\View\studooBarreDebug;
 
@@ -49,6 +50,7 @@ class StudooBarreDebugTest extends TestCase
         // Réinitialisation du cache applicatif et de ses opérations collectées
         CacheCollector::reset();
         CacheService::setCache(null);
+        MongoCollector::reset();
         unset($_COOKIE[CodeProfiler::COOKIE]);
         // Restauration des variables d'environnement modifiées par les tests
         foreach ($this->envBackup as $key => $value) {
@@ -383,5 +385,82 @@ class StudooBarreDebugTest extends TestCase
 
         $this->assertStringContainsString('<span>CACHE_DRIVER</span><em>file</em>', $html);
         $this->assertStringNotContainsString('Redis Insight', $html);
+    }
+
+    /**
+     * Sans commande MongoDB pendant la requête, le bloc MongoDB est masqué
+     */
+    public function testMongoBlockIsHiddenWithoutCommands(): void
+    {
+        ConfigCore::setRequest(new Request('/', 'GET'));
+
+        $this->assertStringNotContainsString('edu-tb-mongo', (new studooBarreDebug())->generateBarDebug());
+    }
+
+    /**
+     * Le bloc MongoDB affiche le nombre de commandes et leur détail (collection, filtre, documents, durée)
+     */
+    public function testMongoBlockShowsTheCommands(): void
+    {
+        $this->setEnv(['MONGODB_DB' => 'ecole']);
+        MongoCollector::collect('insert', 'villes', '2 document(s)', 0.6, 2);
+        MongoCollector::collect('find', 'villes', '{"nom":"<Lyon>"}', 0.4, 1);
+        ConfigCore::setRequest(new Request('/ville', 'GET'));
+
+        $html = (new studooBarreDebug())->generateBarDebug();
+
+        $this->assertStringContainsString('<b>2</b><small>mongo</small>', $html);
+        $this->assertStringContainsString('class="edu-tb-block edu-tb-mongo"', $html);
+        $this->assertStringContainsString('<span>Base</span><em>ecole</em>', $html);
+        $this->assertStringContainsString('<span>1. insert villes</span><em>2 document(s) — 2 doc — 0,60 ms</em>', $html);
+        // Les filtres sont échappés comme le reste du panneau
+        $this->assertStringContainsString(
+            '<span>2. find villes</span><em>{&quot;nom&quot;:&quot;&lt;Lyon&gt;&quot;} — 1 doc — 0,40 ms</em>',
+            $html
+        );
+    }
+
+    /**
+     * Une commande en erreur colore le bloc MongoDB et affiche le message du serveur
+     */
+    public function testMongoBlockShowsErrors(): void
+    {
+        MongoCollector::collect('insert', 'villes', '1 document(s)', 0.5, 0, 'E11000 duplicate key error');
+        ConfigCore::setRequest(new Request('/ville', 'GET'));
+
+        $html = (new studooBarreDebug())->generateBarDebug();
+
+        $this->assertStringContainsString('edu-tb-mongo error', $html);
+        $this->assertStringContainsString('1 document(s) — E11000 duplicate key error — 0,50 ms', $html);
+    }
+
+    /**
+     * Avec MONGODB_URI, le panneau Environnement affiche la base, le serveur sans mot de passe et Mongo Express
+     */
+    public function testEnvironmentPanelShowsMongodbAndMongoExpress(): void
+    {
+        $this->setEnv(['MONGODB_URI' => 'mongodb://eleve:secret@mongo:27017/ecole', 'MONGODB_DB' => null, 'MONGO_UI_PORT' => '8084']);
+        ConfigCore::setRequest(new Request('/', 'GET'));
+
+        $html = (new studooBarreDebug())->generateBarDebug();
+
+        $this->assertStringContainsString('<span>MONGODB_DB</span><em>ecole</em>', $html);
+        $this->assertStringContainsString('<span>MONGODB_URI</span><em>mongodb://***@mongo:27017/ecole</em>', $html);
+        $this->assertStringNotContainsString('secret', $html);
+        $this->assertStringContainsString(
+            '<span>Mongo Express</span><em><a href="http://localhost:8084" target="_blank" rel="noopener">localhost:8084</a></em>',
+            $html
+        );
+    }
+
+    /**
+     * Sans MONGODB_URI, le panneau Environnement n'affiche rien de MongoDB
+     */
+    public function testEnvironmentPanelWithoutMongodb(): void
+    {
+        $this->setEnv(['MONGODB_URI' => null]);
+        ConfigCore::setRequest(new Request('/', 'GET'));
+
+        $this->assertStringNotContainsString('Mongo Express', (new studooBarreDebug())->generateBarDebug());
     }
 }
