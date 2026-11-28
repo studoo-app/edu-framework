@@ -33,6 +33,9 @@ RUN apt-get update \
 # Complémentaires utiles :
 #   zip, intl : archives, internationalisation
 #   opcache   : performances
+#   mongodb   : base de documents MongoDB (MongoService, depuis la v2.17.0).
+#               Seul l'environnement Docker la fournit : le serveur local
+#               (php bin/edu start) ne permet pas d'utiliser MongoDB
 # Note : certaines sont déjà compilées dans l'image de base ; le script les
 # détecte et les ignore, mais on les déclare pour garantir les prérequis du
 # framework même si l'image de base évolue.
@@ -43,7 +46,8 @@ RUN install-php-extensions \
     openssl \
     zip \
     intl \
-    opcache
+    opcache \
+    mongodb
 
 # Composer (depuis l'image officielle)
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer

@@ -96,7 +96,7 @@ name: mon-app
 
 php:
   version: "8.4"
-  extensions: [pdo_sqlite, pdo_mysql, mbstring, zip, intl, opcache]
+  extensions: [pdo_sqlite, pdo_mysql, mbstring, zip, intl, opcache, mongodb]
 
 # Base de données gérée par FrankenDeploy (conteneur sur le serveur)
 database:
@@ -115,7 +115,19 @@ deploy:
     - var/sessions
     - var/sqlite
     - public/upload
+
+# Base de documents MongoDB (MongoService), optionnelle
+mongodb:
+  enabled: false
+  managed: false
 ```
+
+!!! info "MongoDB en production"
+
+    Si l'application utilise [MongoDB](../build/mongodb.md), activez la section `mongodb` : l'extension PHP mongodb est déjà installée par le `Dockerfile` du projet.
+
+    - **Serveur géré par FrankenDeploy** : `enabled: true` et `managed: true`. FrankenDeploy crée un conteneur MongoDB sur le serveur et injecte la variable `MONGODB_URI`, qui contient le nom de la base.
+    - **Serveur externe** (MongoDB Atlas...) : `enabled: true` et `managed: false`, puis renseignez l'adresse du serveur : `frankendeploy env set prod MONGODB_URI --from-stdin`.
 
 !!! info "Le healthcheck"
 

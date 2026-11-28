@@ -6,6 +6,7 @@ use PHPUnit\Framework\TestCase;
 use Studoo\EduFramework\Commands\CheckStackCommand;
 use Studoo\EduFramework\Core\Cache\CacheService;
 use Studoo\EduFramework\Core\ConfigCore;
+use Studoo\EduFramework\Core\Mongo\MongoService;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -26,7 +27,8 @@ class CheckStackCommandTest extends TestCase
      */
     protected function setUp(): void
     {
-        unset($_ENV['CACHE_DRIVER'], $_ENV['REDIS_HOST'], $_ENV['REDIS_PORT']);
+        unset($_ENV['CACHE_DRIVER'], $_ENV['REDIS_HOST'], $_ENV['REDIS_PORT'], $_ENV['MONGODB_URI'], $_ENV['MONGODB_DB']);
+        MongoService::setClient(null);
         CacheService::setCache(null);
         (new ConfigCore([]));
         $application = new Application(ConfigCore::getConfig('name'), ConfigCore::getConfig('version'));
@@ -41,7 +43,8 @@ class CheckStackCommandTest extends TestCase
      */
     protected function tearDown(): void
     {
-        unset($_ENV['CACHE_DRIVER'], $_ENV['REDIS_HOST'], $_ENV['REDIS_PORT']);
+        unset($_ENV['CACHE_DRIVER'], $_ENV['REDIS_HOST'], $_ENV['REDIS_PORT'], $_ENV['MONGODB_URI'], $_ENV['MONGODB_DB']);
+        MongoService::setClient(null);
         CacheService::setCache(null);
         $this->commandeTester = null;
     }
@@ -150,5 +153,60 @@ class CheckStackCommandTest extends TestCase
             $this->markTestSkipped('Serveur Redis de test injoignable');
         }
         $this->assertMatchesRegularExpression('/\[\*\] Serveur Redis .+ joignable \(version \d+\.\d+/', $output);
+    }
+
+    /**
+     * Sans l'extension mongodb (serveur local), MongoDB est signalé comme réservé à Docker
+     * @return void
+     */
+    public function testCommandMongoSansExtension(): void
+    {
+        if (extension_loaded('mongodb') === true) {
+            $this->markTestSkipped("L'extension mongodb est installée");
+        }
+
+        $this->commandeTester->execute([]);
+        $output = $this->commandeTester->getDisplay();
+
+        $this->assertStringContainsString('MongoDB check', $output);
+        $this->assertStringContainsString('Extension mongodb absente : MongoDB est utilisable uniquement dans Docker', $output);
+    }
+
+    /**
+     * Avec l'extension et la bibliothèque, un serveur injoignable est signalé sans afficher le mot de passe
+     * @return void
+     */
+    public function testCommandMongoInjoignable(): void
+    {
+        if (MongoService::requirementError() !== null) {
+            $this->markTestSkipped((string) MongoService::requirementError());
+        }
+        $_ENV['MONGODB_URI'] = 'mongodb://eleve:secret@127.0.0.1:1/ecole?serverSelectionTimeoutMS=300';
+
+        $this->commandeTester->execute([]);
+        $output = $this->commandeTester->getDisplay();
+
+        $this->assertStringContainsString('Base de documents : ecole', $output);
+        $this->assertStringContainsString('[X] Serveur MongoDB mongodb://***@127.0.0.1:1/ecole', $output);
+        $this->assertStringNotContainsString('secret', $output);
+    }
+
+    /**
+     * Avec un serveur MongoDB de test (EDU_TEST_MONGODB_URI), sa version est affichée
+     * @return void
+     */
+    public function testCommandMongoJoignable(): void
+    {
+        if (MongoService::requirementError() !== null) {
+            $this->markTestSkipped((string) MongoService::requirementError());
+        }
+        $_ENV['MONGODB_URI'] = getenv('EDU_TEST_MONGODB_URI') ?: 'mongodb://127.0.0.1:27017';
+
+        $this->commandeTester->execute([]);
+        $output = $this->commandeTester->getDisplay();
+        if (str_contains($output, 'injoignable')) {
+            $this->markTestSkipped('Serveur MongoDB de test injoignable');
+        }
+        $this->assertMatchesRegularExpression('/\[\*\] Serveur MongoDB .+ joignable \(version \d+\.\d+/', $output);
     }
 }

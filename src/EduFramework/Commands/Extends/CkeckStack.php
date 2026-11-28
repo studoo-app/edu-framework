@@ -16,6 +16,7 @@ use Studoo\EduFramework\Core\Cache\CacheService;
 use Studoo\EduFramework\Core\ConfigCore;
 use Studoo\EduFramework\Core\Exception\ErrorCacheException;
 use Studoo\EduFramework\Core\Exception\ErrorConfigException;
+use Studoo\EduFramework\Core\Mongo\MongoService;
 use Symfony\Component\Console\Helper\Table;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
@@ -87,6 +88,56 @@ class CkeckStack
             '<info>Cache check : </info>',
         ]);
         $this->checkCache();
+
+        $this->symfonyStyle->writeln([
+            '',
+            '<info>MongoDB check : </info>',
+        ]);
+        $this->checkMongo();
+    }
+
+    /**
+     * Vérification de la base de documents MongoDB (MongoService) : extension PHP mongodb,
+     * bibliothèque mongodb/mongodb et, si elles sont présentes, connexion au serveur
+     *
+     * @return void
+     */
+    private function checkMongo(): void
+    {
+        $requirementError = MongoService::requirementError();
+        if ($requirementError !== null && extension_loaded('mongodb') === false) {
+            $this->symfonyStyle->writeln([
+                '  [X] Extension mongodb absente : MongoDB est utilisable uniquement dans Docker',
+                '      (le serveur local php bin/edu start ne permet pas de l\'utiliser)',
+            ]);
+            return;
+        }
+        if ($requirementError !== null) {
+            $this->symfonyStyle->writeln([
+                '  [*] Extension mongodb installée',
+                '  [X] Bibliothèque mongodb/mongodb absente : '
+                . 'docker compose exec frankenphp composer require mongodb/mongodb',
+            ]);
+            return;
+        }
+
+        // Le mot de passe éventuel de MONGODB_URI n'est jamais affiché
+        $server = MongoService::getMaskedUri();
+        $this->symfonyStyle->writeln([
+            '  [*] Extension mongodb et bibliothèque mongodb/mongodb installées',
+            '  [*] Base de documents : ' . MongoService::getDatabaseName() . ' (variable MONGODB_DB)',
+        ]);
+        try {
+            $buildInfo = (array) MongoService::getDatabase('admin')->command(['buildInfo' => 1])->toArray()[0];
+            $this->symfonyStyle->writeln([
+                '  [*] Serveur MongoDB ' . $server . ' joignable (version ' . ($buildInfo['version'] ?? '?') . ')',
+            ]);
+        } catch (\Throwable $exception) {
+            $this->symfonyStyle->writeln([
+                '  [X] Serveur MongoDB ' . $server . ' injoignable : ' . $exception->getMessage(),
+                '      Démarrez-le (docker compose up -d mongo) ou vérifiez MONGODB_URI dans le .env',
+            ]);
+        }
     }
 
     /**

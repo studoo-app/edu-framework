@@ -16,12 +16,14 @@ use Studoo\EduFramework\Core\Cache\CacheService;
 use Studoo\EduFramework\Core\ConfigCore;
 use Studoo\EduFramework\Core\Logs\HttpRequestLogger;
 use Studoo\EduFramework\Core\Logs\SqlQueryLogger;
+use Studoo\EduFramework\Core\Mongo\MongoCollector;
+use Studoo\EduFramework\Core\Mongo\MongoService;
 use Studoo\EduFramework\Core\Profiler\CodeProfiler;
 
 /**
  * Class studooBarreDebug
  * Barre de debug affichée en bas des pages en mode dev (style Web Debug Toolbar de Symfony) :
- * un bloc par information (statut HTTP, route, temps, mémoire, SQL, cache, DEV),
+ * un bloc par information (statut HTTP, route, temps, mémoire, SQL, cache, MongoDB, DEV),
  * le détail s'affiche au survol et la barre peut être réduite.
  *
  * @package Studoo\EduFramework\Core\View
@@ -63,6 +65,8 @@ class studooBarreDebug
 #edu-tb .edu-tb-status:hover { filter: brightness(1.15); background: inherit; }
 #edu-tb .edu-tb-cache.hit b { color: #7ccf8f; }
 #edu-tb .edu-tb-cache.miss b { color: #f0b158; }
+#edu-tb .edu-tb-mongo b { color: #7ccf8f; }
+#edu-tb .edu-tb-mongo.error b { color: #f0b158; }
 #edu-tb .edu-tb-env { background: #4f805d; color: #fff; padding: 1px 6px; border-radius: 3px; font-weight: bold; text-transform: uppercase; font-size: 11px; }
 #edu-tb .edu-tb-env.prod { background: #b0413e; }
 #edu-tb .edu-tb-ico { font-size: 18px; vertical-align: -1px; margin-right: 5px; }
@@ -277,6 +281,7 @@ HTML;
             ),
             $this->sqlBlock(),
             $this->cacheBlock(),
+            $this->mongoBlock(),
             $this->codeBlock(),
             $this->devToolBlock(),
         ];
@@ -290,6 +295,7 @@ HTML;
                     ['PHP' => PHP_VERSION, 'SAPI' => PHP_SAPI],
                     $this->databaseDetails(),
                     $this->cacheDetails(),
+                    $this->mongoDetails(),
                     $this->devServicesDetails()
                 )
             ),
@@ -448,6 +454,52 @@ HTML;
     }
 
     /**
+     * Bloc MongoDB de la barre : commandes envoyées au serveur MongoDB pendant la requête
+     * (MongoService), avec leur collection, leur filtre, le nombre de documents et leur durée.
+     * C'est le pendant du bloc SQL pour la base de documents.
+     * Le bloc est masqué si la requête n'a pas utilisé MongoDB.
+     *
+     * @return string
+     */
+    private function mongoBlock(): string
+    {
+        $commands = MongoCollector::all();
+        if ($commands === []) {
+            return '';
+        }
+
+        $stats = MongoCollector::stats();
+        $formatMs = static fn (float $value): string => number_format($value, 2, ',', ' ') . ' ms';
+
+        $details = [
+            'Base' => MongoService::getDatabaseName(),
+            'Commandes' => (string) $stats['commands'],
+            'Documents lus ou écrits' => (string) $stats['documents'],
+            'Erreurs' => (string) $stats['errors'],
+            'Temps MongoDB cumulé' => $formatMs($stats['duration_ms']),
+        ];
+
+        // Détail des premières commandes (Exemple : "1. find villes" => {"nom":"Lyon"} — 1 doc — 0,40 ms)
+        $max = 8;
+        foreach (array_slice($commands, 0, $max) as $index => $command) {
+            $label = ($index + 1) . '. ' . $command['command'] . ' ' . $command['collection'];
+            $result = $command['error'] ?? ($command['documents'] . ' doc');
+            $filter = $command['filter'] === '' ? '' : mb_strimwidth($command['filter'], 0, 60, '…') . ' — ';
+            $details[$label] = $filter . $result . ' — ' . $formatMs($command['duration_ms']);
+        }
+        if (count($commands) > $max) {
+            $details['…'] = (count($commands) - $max) . ' autre(s) commande(s)';
+        }
+
+        return $this->block(
+            '<b>' . $stats['commands'] . '</b><small>mongo</small>',
+            'MongoDB',
+            $details,
+            $stats['errors'] > 0 ? 'edu-tb-mongo error' : 'edu-tb-mongo'
+        );
+    }
+
+    /**
      * Bloc Code de la barre : profiler du code PHP exécuté (extension Excimer).
      * - extension absente : bloc grisé avec le lien vers la documentation ;
      * - profilage inactif (EDU_PROFILER=trigger) : un clic pose le cookie edu_profile
@@ -565,6 +617,30 @@ HTML;
         }
 
         return $details;
+    }
+
+    /**
+     * Configuration de MongoDB (affichée dans le panneau du bloc Environnement) :
+     * base, serveur (sans le mot de passe) et lien vers l'interface Mongo Express.
+     * Rien n'est affiché si le projet n'utilise pas MongoDB (MONGODB_URI absente)
+     *
+     * @return array<string, string|array{text: string, href: string}> Lignes du panneau (libellé => valeur ou lien)
+     */
+    private function mongoDetails(): array
+    {
+        if (MongoService::isConfigured() === false) {
+            return [];
+        }
+
+        $uiPort = ConfigCore::getEnv('MONGO_UI_PORT');
+        $uiPort = $uiPort === '' ? '8083' : $uiPort;
+
+        return [
+            '---- mongodb ----' => '--------',
+            'MONGODB_DB' => MongoService::getDatabaseName(),
+            'MONGODB_URI' => MongoService::getMaskedUri(),
+            'Mongo Express' => ['text' => 'localhost:' . $uiPort, 'href' => 'http://localhost:' . $uiPort],
+        ];
     }
 
     /**
