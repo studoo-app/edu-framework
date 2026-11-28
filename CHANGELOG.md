@@ -2,6 +2,30 @@
 
 **Overview of the Edu Framework releases**
 
+## v2.17.0 - 28/11/2026
+
+**features**
+
+- MongoDB document database `MongoService`: `getCollection()`, `getDatabase()` and `getClient()` with the official [mongodb/mongodb](https://www.mongodb.com/docs/php-library/current/) library, next to the SQL database. Configuration with `MONGODB_URI` (FrankenDeploy / Symfony name) and `MONGODB_DB` (otherwise the database of `MONGODB_URI`, otherwise `app_db`). The connection is opened on the first command, with connection and server selection timeouts of 2 seconds
+- MongoDB requires the PHP `mongodb` extension, installed in the Docker image: with the built-in server (`php bin/edu start`), an explicit error explains that MongoDB can only be used in Docker, and `start` shows a warning when `MONGODB_URI` is defined
+- Debug bar: new **MongoDB** block (commands sent to the server, documents read or written, errors, time and details of the commands; orange when a command fails) and database, server without password and Mongo Express link in the panel of the DEV block
+- `check:config`: new **MongoDB check** section (extension, library, database, reachable server and version)
+- Docker: `mongodb` extension in the `Dockerfile`, new `mongo` (MongoDB 8) and `mongo-express` services in `compose.yaml` (optional: the application does not depend on them)
+- `make:deploy`: the generated `frankendeploy.yaml` declares the `mongodb` extension and a disabled `mongodb` section (server managed by FrankenDeploy or external `MONGODB_URI`)
+
+**maintenance**
+
+- New `Core\Mongo` classes: `MongoService`, `MongoCommandSubscriber` (driver command monitoring, dev mode only) and `MongoCollector`; new `ErrorMongoException`
+- `mongodb/mongodb` is only suggested (`suggest`): it requires the `mongodb` extension, so a `composer update` without it never fails
+- CI: MongoDB service, `mongodb` extension and library to run the `MongoService` integration tests (`EDU_TEST_MONGODB_URI`, skipped without a server)
+- Backward compatible with v2.16: no new required dependency, no connection to MongoDB as long as the code does not use `MongoService`
+
+**documentation**
+
+- new tutorial [Storing documents with MongoDB](docs/build/mongodb.md): cities and their monuments in documents, `ville:import` with an upsert, `$push`, Mongo Express and `mongosh`, filters, operators, indexes, an aggregation, and SQL / Redis cache / MongoDB compared
+- new page [Migrate from version 2.16 to version 2.17](docs/migrate/migration-2_16-2_17.md)
+- update [The debug bar and the profiler](docs/build/debug-bar.md), [Deploying with FrankenDeploy](docs/deploy/index.md), [Build](docs/build/index.md) and [Features](docs/features.md)
+
 ## v2.16.0 - 16/11/2026
 
 **features**

@@ -2,6 +2,30 @@
 
 **Présentation des versions du framework Edu Framework**
 
+## v2.17.0 - 28/11/2026
+
+**features**
+
+- Base de documents MongoDB `MongoService` : `getCollection()`, `getDatabase()` et `getClient()` avec la bibliothèque officielle [mongodb/mongodb](https://www.mongodb.com/docs/php-library/current/), à côté de la base SQL. Configuration par `MONGODB_URI` (nom utilisé par FrankenDeploy et Symfony) et `MONGODB_DB` (sinon la base de `MONGODB_URI`, sinon `app_db`). La connexion est ouverte à la première commande, avec des délais de connexion et de choix du serveur de 2 secondes
+- MongoDB nécessite l'extension PHP `mongodb`, installée dans l'image Docker : avec le serveur local (`php bin/edu start`), une erreur explicite indique que MongoDB est utilisable uniquement dans Docker, et `start` affiche un avertissement quand `MONGODB_URI` est définie
+- Barre de debug : nouveau bloc **MongoDB** (commandes envoyées au serveur, documents lus ou écrits, erreurs, temps et détail des commandes ; orange si une commande échoue) et base, serveur sans mot de passe et lien vers Mongo Express dans le panneau du bloc DEV
+- `check:config` : nouvelle section **MongoDB check** (extension, bibliothèque, base, serveur joignable et version)
+- Docker : extension `mongodb` dans le `Dockerfile`, nouveaux services `mongo` (MongoDB 8) et `mongo-express` dans `compose.yaml` (optionnels : l'application n'en dépend pas)
+- `make:deploy` : le fichier `frankendeploy.yaml` généré déclare l'extension `mongodb` et une section `mongodb` désactivée (serveur géré par FrankenDeploy ou `MONGODB_URI` externe)
+
+**maintenance**
+
+- Nouvelles classes `Core\Mongo` : `MongoService`, `MongoCommandSubscriber` (écoute des commandes du pilote, mode dev uniquement) et `MongoCollector` ; nouvelle exception `ErrorMongoException`
+- `mongodb/mongodb` est seulement suggérée (`suggest`) : elle exige l'extension `mongodb`, un `composer update` sans l'extension n'échoue donc jamais
+- CI : service MongoDB, extension et bibliothèque `mongodb` pour exécuter les tests d'intégration de `MongoService` (`EDU_TEST_MONGODB_URI`, ignorés sans serveur)
+- Rétro-compatible avec la v2.16 : aucune nouvelle dépendance obligatoire, aucune connexion à MongoDB tant que le code n'utilise pas `MongoService`
+
+**documentation**
+
+- nouveau tutoriel [Stocker des documents avec MongoDB](build/mongodb.md) : les villes et leurs monuments dans des documents, `ville:import` par upsert, `$push`, Mongo Express et `mongosh`, filtres, opérateurs, index, une agrégation et le comparatif SQL / cache Redis / MongoDB
+- nouvelle page [Migrer de la version 2.16 à la version 2.17](migrate/migration-2_16-2_17.md)
+- mise à jour de [La barre de debug et le profiler](build/debug-bar.md), [Déployer avec FrankenDeploy](deploy/index.md), [Construire](build/index.md) et [Les fonctionnalités](features.md)
+
 ## v2.16.0 - 16/11/2026
 
 **features**
