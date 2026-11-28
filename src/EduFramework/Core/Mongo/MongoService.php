@@ -56,10 +56,10 @@ class MongoService
     public const DEFAULT_DATABASE = 'app_db';
 
     /**
-     * Délai d'attente du serveur en millisecondes (30 secondes par défaut dans le pilote) :
-     * une page ne doit pas rester bloquée si MongoDB est arrêté
+     * Délais d'attente du serveur en millisecondes (connexion : 10 secondes par défaut dans le pilote,
+     * choix du serveur : 30 secondes) : une page ne doit pas rester bloquée si MongoDB est arrêté
      */
-    private const SERVER_SELECTION_TIMEOUT_MS = 2000;
+    private const TIMEOUTS_MS = ['connectTimeoutMS' => 2000, 'serverSelectionTimeoutMS' => 2000];
 
     /**
      * Client MongoDB, créé à la première utilisation
@@ -85,8 +85,11 @@ class MongoService
 
         $uri = self::getUri();
         $uriOptions = [];
-        if (stripos($uri, 'serverSelectionTimeoutMS') === false) {
-            $uriOptions['serverSelectionTimeoutMS'] = self::SERVER_SELECTION_TIMEOUT_MS;
+        foreach (self::TIMEOUTS_MS as $option => $milliseconds) {
+            // Un délai indiqué dans MONGODB_URI est prioritaire
+            if (stripos($uri, $option) === false) {
+                $uriOptions[$option] = $milliseconds;
+            }
         }
 
         $client = new Client($uri, $uriOptions);
