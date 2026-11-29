@@ -70,13 +70,21 @@ class MongoCollector
      */
     public static function stats(): array
     {
-        $stats = ['commands' => 0, 'documents' => 0, 'errors' => 0, 'duration_ms' => 0.0];
+        $stats = [
+            'commands' => 0,
+            'documents' => 0,
+            'errors' => 0,
+            'duration_ms' => 0.0,
+        ];
         foreach (self::$commands as $command) {
             $stats['commands']++;
             $stats['documents'] += $command['documents'];
-            $stats['errors'] += $command['error'] === null ? 0 : 1;
             $stats['duration_ms'] += $command['duration_ms'];
+            if ($command['error'] !== null) {
+                $stats['errors']++;
+            }
         }
+
         $stats['duration_ms'] = round($stats['duration_ms'], 2);
 
         return $stats;

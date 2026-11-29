@@ -59,7 +59,20 @@ class MongoService
      * Délais d'attente du serveur en millisecondes (connexion : 10 secondes par défaut dans le pilote,
      * choix du serveur : 30 secondes) : une page ne doit pas rester bloquée si MongoDB est arrêté
      */
-    private const TIMEOUTS_MS = ['connectTimeoutMS' => 2000, 'serverSelectionTimeoutMS' => 2000];
+    private const TIMEOUTS_MS = [
+        'connectTimeoutMS' => 2000,
+        'serverSelectionTimeoutMS' => 2000,
+    ];
+
+    /**
+     * Message affiché sans l'extension PHP mongodb (%s : version de PHP, %s : SAPI)
+     */
+    private const ERROR_EXTENSION = "MongoDB n'est pas disponible : l'extension PHP mongodb n'est pas installée (PHP %s, %s). Le serveur local (php bin/edu start) ne permet pas d'utiliser MongoDB : lancez l'application dans Docker (docker compose up -d). Dans Docker, vérifiez que mongodb figure dans install-php-extensions du Dockerfile, puis reconstruisez l'image (docker compose build).";
+
+    /**
+     * Message affiché sans la bibliothèque mongodb/mongodb
+     */
+    private const ERROR_LIBRARY = "La bibliothèque mongodb/mongodb n'est pas installée. Installez-la dans le conteneur : docker compose exec frankenphp composer require mongodb/mongodb";
 
     /**
      * Client MongoDB, créé à la première utilisation
@@ -131,8 +144,11 @@ class MongoService
     public static function getUri(): string
     {
         $uri = trim(ConfigCore::getEnv('MONGODB_URI'));
+        if ($uri === '') {
+            return self::DEFAULT_URI;
+        }
 
-        return $uri === '' ? self::DEFAULT_URI : $uri;
+        return $uri;
     }
 
     /**
@@ -157,9 +173,11 @@ class MongoService
         }
 
         $path = parse_url(self::getUri(), PHP_URL_PATH);
-        $name = is_string($path) === true ? trim($path, '/') : '';
+        if (is_string($path) === false || trim($path, '/') === '') {
+            return self::DEFAULT_DATABASE;
+        }
 
-        return $name === '' ? self::DEFAULT_DATABASE : rawurldecode($name);
+        return rawurldecode(trim($path, '/'));
     }
 
     /**
@@ -180,16 +198,11 @@ class MongoService
     public static function requirementError(?bool $extensionLoaded = null, ?bool $libraryInstalled = null): ?string
     {
         if (($extensionLoaded ?? extension_loaded('mongodb')) === false) {
-            return "MongoDB n'est pas disponible : l'extension PHP mongodb n'est pas installée (PHP "
-                . PHP_VERSION . ", " . PHP_SAPI . "). Le serveur local (php bin/edu start) ne permet pas "
-                . "d'utiliser MongoDB : lancez l'application dans Docker (docker compose up -d). "
-                . "Dans Docker, vérifiez que mongodb figure dans install-php-extensions du Dockerfile, "
-                . "puis reconstruisez l'image (docker compose build).";
+            return sprintf(self::ERROR_EXTENSION, PHP_VERSION, PHP_SAPI);
         }
 
         if (($libraryInstalled ?? class_exists(Client::class)) === false) {
-            return "La bibliothèque mongodb/mongodb n'est pas installée. Installez-la dans le conteneur : "
-                . "docker compose exec frankenphp composer require mongodb/mongodb";
+            return self::ERROR_LIBRARY;
         }
 
         return null;

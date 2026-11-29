@@ -56,9 +56,14 @@ class MongoCommandSubscriber implements CommandSubscriber
         }
 
         $command = (array) $event->getCommand();
+        $collection = '';
+        if (isset($command[$name]) === true && is_string($command[$name]) === true) {
+            $collection = $command[$name];
+        }
+
         $this->started[$event->getRequestId()] = [
             'command' => $name,
-            'collection' => is_string($command[$name] ?? null) === true ? $command[$name] : '',
+            'collection' => $collection,
             'filter' => self::summary($command),
         ];
     }
@@ -82,7 +87,7 @@ class MongoCommandSubscriber implements CommandSubscriber
             $started['command'],
             $started['collection'],
             $started['filter'],
-            $event->getDurationMicros() / 1000,
+            ($event->getDurationMicros() / 1000),
             self::countDocuments($reply),
             self::writeError($reply)
         );
@@ -104,7 +109,7 @@ class MongoCommandSubscriber implements CommandSubscriber
             $started['command'],
             $started['collection'],
             $started['filter'],
-            $event->getDurationMicros() / 1000,
+            ($event->getDurationMicros() / 1000),
             0,
             $event->getError()->getMessage()
         );
@@ -117,7 +122,7 @@ class MongoCommandSubscriber implements CommandSubscriber
      */
     private function pull(string $requestId): ?array
     {
-        $started = $this->started[$requestId] ?? null;
+        $started = ($this->started[$requestId] ?? null);
         unset($this->started[$requestId]);
 
         return $started;
@@ -136,17 +141,21 @@ class MongoCommandSubscriber implements CommandSubscriber
             isset($command['pipeline']) => $command['pipeline'],
             isset($command['query']) => $command['query'],
             isset($command['documents']) => count((array) $command['documents']) . ' document(s)',
-            isset($command['updates']) => array_map(static fn ($update) => ((array) $update)['q'] ?? null, (array) $command['updates']),
-            isset($command['deletes']) => array_map(static fn ($delete) => ((array) $delete)['q'] ?? null, (array) $command['deletes']),
+            isset($command['updates']) => array_map(static fn ($update) => (((array) $update)['q'] ?? null), (array) $command['updates']),
+            isset($command['deletes']) => array_map(static fn ($delete) => (((array) $delete)['q'] ?? null), (array) $command['deletes']),
             default => '',
         };
+
         if (is_string($part) === true) {
             return $part;
         }
 
-        $json = json_encode($part, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR);
+        $json = json_encode($part, (JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR));
+        if ($json === false) {
+            return '';
+        }
 
-        return mb_strimwidth($json === false ? '' : $json, 0, self::FILTER_MAX_LENGTH, '…');
+        return mb_strimwidth($json, 0, self::FILTER_MAX_LENGTH, '…');
     }
 
     /**
@@ -160,6 +169,7 @@ class MongoCommandSubscriber implements CommandSubscriber
         if ($errors === []) {
             return null;
         }
+
         $first = (array) reset($errors);
 
         return (string) ($first['errmsg'] ?? 'Erreur d\'écriture');
@@ -173,7 +183,7 @@ class MongoCommandSubscriber implements CommandSubscriber
     private static function countDocuments(array $reply): int
     {
         $cursor = (array) ($reply['cursor'] ?? []);
-        $batch = $cursor['firstBatch'] ?? $cursor['nextBatch'] ?? null;
+        $batch = ($cursor['firstBatch'] ?? $cursor['nextBatch'] ?? null);
         if ($batch !== null) {
             return count((array) $batch);
         }

@@ -115,8 +115,7 @@ class CkeckStack
         if ($requirementError !== null) {
             $this->symfonyStyle->writeln([
                 '  [*] Extension mongodb installée',
-                '  [X] Bibliothèque mongodb/mongodb absente : '
-                . 'docker compose exec frankenphp composer require mongodb/mongodb',
+                '  [X] Bibliothèque mongodb/mongodb absente : docker compose exec frankenphp composer require mongodb/mongodb',
             ]);
             return;
         }
@@ -128,6 +127,8 @@ class CkeckStack
             '  [*] Base de documents : ' . MongoService::getDatabaseName() . ' (variable MONGODB_DB)',
         ]);
         try {
+            // La bibliothèque mongodb/mongodb est optionnelle (suggest) : l'analyse statique ne connaît pas ses classes
+            // skipcq: PHP-E1002
             $buildInfo = (array) MongoService::getDatabase('admin')->command(['buildInfo' => 1])->toArray()[0];
             $this->symfonyStyle->writeln([
                 '  [*] Serveur MongoDB ' . $server . ' joignable (version ' . ($buildInfo['version'] ?? '?') . ')',
