@@ -97,6 +97,11 @@ class CreateEntityCommandTest extends TestCase
         $this->assertStringContainsString("(float) \$row['tarif']", $repository);
     }
 
+    /**
+     * Le type date génère un champ DateTime dans l'entité
+     * et une hydratation avec new DateTime() dans le repository
+     * @return void
+     */
     public function testCreateEntityDateField(): void
     {
         // Le type date génère un objet DateTime
@@ -119,6 +124,10 @@ class CreateEntityCommandTest extends TestCase
         $this->assertStringContainsString("new DateTime(\$row['date_naissance'])", $repository);
     }
 
+    /**
+     * Sans champ date, l'entité n'importe pas la classe DateTime
+     * @return void
+     */
     public function testEntityWithoutDateFieldHasNoDateTimeUse(): void
     {
         $entity = (string) file_get_contents("app/Entity/Medecin.php");
