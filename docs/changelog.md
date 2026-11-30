@@ -2,6 +2,23 @@
 
 **Présentation des versions du framework Edu Framework**
 
+## v2.18.0 - 30/11/2026
+
+**features**
+
+- [#211](https://github.com/studoo-app/edu-framework/pull/211) `make:entity` : nouveau type de champ `date` (option `--fields` et mode interactif), généré en objet `DateTime` dans l'entité (propriété, paramètre du constructeur, getter et setter) et hydraté avec `new DateTime(...)` dans le repository. L'import `use DateTime;` n'est ajouté que si l'entité possède un champ date
+- [#213](https://github.com/studoo-app/edu-framework/pull/213) Profiler, onglet **Code** : zoom horizontal du flamegraph (modes Flamegraph, Chronologique et Comparer) avec les boutons **−** / **+** ou Ctrl/⌘ + molette (pincement du pavé tactile), centré sur le curseur. Le graphe élargi défile horizontalement (barre de défilement toujours visible, axe du temps synchronisé) et le nom des rectangles qui débordent à gauche reste affiché ; un clic sur une fonction ou **Réinitialiser le zoom** revient à la largeur de l'écran
+
+**maintenance**
+
+- [#210](https://github.com/studoo-app/edu-framework/pull/210) `MongoService`, `MongoCollector`, `MongoCommandSubscriber` et `check:config` : corrections des alertes Codacy et DeepSource (conditions, tableaux sur plusieurs lignes, messages d'erreur en constantes)
+- `composer.lock` : dépendances en versions stables au lieu de branches de développement (`vlucas/phpdotenv` v5.8.0, `nette/utils` v4.1.6, `psr/log` 3.0.2, `phpstan/phpdoc-parser` 2.4.1, `graham-campbell/result-type` v1.2.0) et PHPUnit 13.4.7
+- Rétro-compatible avec la v2.17 : aucune nouvelle dépendance, les types de champs existants de `make:entity` sont générés à l'identique
+
+**documentation**
+
+- mise à jour de [La commande bin/edu](installation/command-edu.md) (type `date` de `make:entity`) et [La barre de debug et le profiler](build/debug-bar.md) (zoom horizontal du flamegraph)
+
 ## v2.17.0 - 28/11/2026
 
 **features**
