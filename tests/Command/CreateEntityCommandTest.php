@@ -97,6 +97,34 @@ class CreateEntityCommandTest extends TestCase
         $this->assertStringContainsString("(float) \$row['tarif']", $repository);
     }
 
+    public function testCreateEntityDateField(): void
+    {
+        // Le type date génère un objet DateTime
+        $this->commandeTester->execute([
+            "entity-name" => "patient",
+            "--fields" => "nom:string,date_naissance:date"
+        ]);
+
+        $this->assertStringContainsString('[OK] Entity successfully generated', $this->commandeTester->getDisplay());
+
+        $entity = (string) file_get_contents("app/Entity/Patient.php");
+        $this->assertStringContainsString('use DateTime;', $entity);
+        $this->assertStringContainsString('private DateTime $date_naissance;', $entity);
+        $this->assertStringContainsString('__construct(int $id, string $nom, DateTime $date_naissance)', $entity);
+        $this->assertStringContainsString('public function getDateNaissance(): DateTime', $entity);
+        $this->assertStringContainsString('public function setDateNaissance(DateTime $date_naissance): self', $entity);
+
+        $repository = (string) file_get_contents("app/Repository/PatientRepository.php");
+        $this->assertStringContainsString('use DateTime;', $repository);
+        $this->assertStringContainsString("new DateTime(\$row['date_naissance'])", $repository);
+    }
+
+    public function testEntityWithoutDateFieldHasNoDateTimeUse(): void
+    {
+        $entity = (string) file_get_contents("app/Entity/Medecin.php");
+        $this->assertStringNotContainsString('use DateTime;', $entity);
+    }
+
     public function testEntityAlreadyExists(): void
     {
         $this->expectException(EntityAlreadyExistsException::class);
