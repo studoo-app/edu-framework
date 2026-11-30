@@ -32,6 +32,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * ```
  * $ php bin/edu make:entity ville
  * $ php bin/edu make:entity ville --fields "nom:string,code_postal:string"
+ * $ php bin/edu make:entity medecin --fields "nom:string,date_naissance:date"
  * ```
  * @package Studoo\EduFramework\Commands
  */
@@ -46,9 +47,25 @@ class CreateEntityCommand extends CommandManage
     private const REPOSITORY_DIR = './app/Repository/';
 
     /**
-     * Les types autorisés pour les champs de l'entité
+     * Les types PHP natifs autorisés pour les champs de l'entité
      */
     private const TYPES_VALIDES = ['string', 'int', 'float', 'bool'];
+
+    /**
+     * Les types autorisés qui correspondent à une classe PHP
+     * Exemple: date -> DateTime
+     */
+    private const TYPES_PHP = ['date' => 'DateTime'];
+
+    /**
+     * Retourne tous les types autorisés pour les champs de l'entité
+     * Les types natifs puis les types qui correspondent à une classe PHP
+     * @return array<string>
+     */
+    private function getTypesValides(): array
+    {
+        return array_merge(self::TYPES_VALIDES, array_keys(self::TYPES_PHP));
+    }
 
     protected function configure(): void
     {
@@ -166,12 +183,12 @@ class CreateEntityCommand extends CommandManage
                 break;
             }
             $type = self::$stdOutput->ask(
-                'Type (' . implode(', ', self::TYPES_VALIDES) . ')',
+                'Type (' . implode(', ', $this->getTypesValides()) . ')',
                 'string',
                 function (string $value): string {
-                    if (in_array($value, self::TYPES_VALIDES, true) === false) {
+                    if (in_array($value, $this->getTypesValides(), true) === false) {
                         throw new \InvalidArgumentException(
-                            'Type invalide. Types autorisés : ' . implode(', ', self::TYPES_VALIDES)
+                            'Type invalide. Types autorisés : ' . implode(', ', $this->getTypesValides())
                         );
                     }
                     return $value;
@@ -194,10 +211,10 @@ class CreateEntityCommand extends CommandManage
         if (preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $name) === 0) {
             throw new \InvalidArgumentException("Le nom du champ <$name> est invalide");
         }
-        if (in_array($type, self::TYPES_VALIDES, true) === false) {
+        if (in_array($type, $this->getTypesValides(), true) === false) {
             throw new \InvalidArgumentException(
                 "Le type <$type> du champ <$name> est invalide. Types autorisés : "
-                . implode(', ', self::TYPES_VALIDES)
+                . implode(', ', $this->getTypesValides())
             );
         }
         return ['name' => $name, 'type' => $type];
@@ -215,6 +232,28 @@ class CreateEntityCommand extends CommandManage
     }
 
     /**
+     * Retourne le type PHP correspondant au type saisi
+     * Exemple: date -> DateTime
+     * @param string $type Le type saisi
+     * @return string Le type PHP
+     */
+    private function toPhpType(string $type): string
+    {
+        return (self::TYPES_PHP[$type] ?? $type);
+    }
+
+    /**
+     * Indique si l'entité possède au moins un champ de type date
+     * afin d'ajouter l'import de la classe DateTime
+     * @param array<mixed> $fields Les champs de l'entité
+     * @return bool
+     */
+    private function hasDateField(array $fields): bool
+    {
+        return in_array('date', array_column($fields, 'type'), true);
+    }
+
+    /**
      * Fonction permettant de générer la classe de l'entité dans app/Entity/
      * L'entité possède un identifiant (id), un constructeur, des getters et des setters fluides
      * @param string $className Le nom de la classe Exemple: Ville
@@ -229,6 +268,9 @@ class CreateEntityCommand extends CommandManage
 
         $file = new PhpFile();
         $namespace = $file->addNamespace("Entity");
+        if ($this->hasDateField($fields) === true) {
+            $namespace->addUse('DateTime');
+        }
         $class = $namespace->addClass($className);
 
         // L'identifiant est attribué par la base de données
@@ -240,8 +282,8 @@ class CreateEntityCommand extends CommandManage
         $corpsConstructeur = ['$this->id = $id;'];
 
         foreach ($fields as $field) {
-            $class->addProperty($field['name'])->setPrivate()->setType($field['type']);
-            $constructeur->addParameter($field['name'])->setType($field['type']);
+            $class->addProperty($field['name'])->setPrivate()->setType($this->toPhpType($field['type']));
+            $constructeur->addParameter($field['name'])->setType($this->toPhpType($field['type']));
             $corpsConstructeur[] = '$this->' . $field['name'] . ' = $' . $field['name'] . ';';
         }
         $constructeur->setBody(implode("\n", $corpsConstructeur));
@@ -254,12 +296,12 @@ class CreateEntityCommand extends CommandManage
         foreach ($fields as $field) {
             // Getter Exemple: getCodePostal(): string
             $getter = $class->addMethod('get' . ucfirst($this->toCamelCase($field['name'])));
-            $getter->setReturnType($field['type']);
+            $getter->setReturnType($this->toPhpType($field['type']));
             $getter->addBody('return $this->' . $field['name'] . ';');
 
             // Setter fluide Exemple: setCodePostal(string $codePostal): self
             $setter = $class->addMethod('set' . ucfirst($this->toCamelCase($field['name'])));
-            $setter->addParameter($field['name'])->setType($field['type']);
+            $setter->addParameter($field['name'])->setType($this->toPhpType($field['type']));
             $setter->setReturnType('self');
             $setter->addBody('$this->' . $field['name'] . ' = $' . $field['name'] . ';');
             $setter->addBody('return $this;');
@@ -286,6 +328,9 @@ class CreateEntityCommand extends CommandManage
         $namespace = $file->addNamespace("Repository");
         $namespace->addUse("Entity\\" . $className);
         $namespace->addUse('Studoo\EduFramework\Core\Service\DatabaseService');
+        if ($this->hasDateField($fields) === true) {
+            $namespace->addUse('DateTime');
+        }
         $class = $namespace->addClass($className . "Repository");
 
         // Méthode de lecture Exemple: getVilles(): array
@@ -294,11 +339,14 @@ class CreateEntityCommand extends CommandManage
 
         // Les casts évitent les erreurs de type avec les bases de données
         // qui renvoient des chaines de caractères (Exemple: SQLite)
+        // Les dates sont renvoyées en chaine de caractères (Exemple: 2026-11-30)
+        // et transformées en objet DateTime
         $castType = function (string $type, string $expression): string {
             return match ($type) {
                 'int' => "(int) $expression",
                 'float' => "(float) $expression",
                 'bool' => "(bool) $expression",
+                'date' => "new DateTime($expression)",
                 default => $expression,
             };
         };

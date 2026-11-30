@@ -144,7 +144,7 @@ The `make:entity` command generates the **two model files** for a table in your 
 php bin/edu make:entity Ville
 ```
 
-The command then asks for the fields of the table one by one: the field name (an empty value ends the input) and then its type (`string`, `int`, `float`, `bool`, `string` by default).
+The command then asks for the fields of the table one by one: the field name (an empty value ends the input) and then its type (`string`, `int`, `float`, `bool`, `date`, `string` by default). The `date` type generates a `DateTime` object.
 
 You can also pass the fields directly with the `--fields` option:
 
