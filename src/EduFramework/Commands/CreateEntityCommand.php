@@ -47,21 +47,25 @@ class CreateEntityCommand extends CommandManage
     private const REPOSITORY_DIR = './app/Repository/';
 
     /**
-     * Les types autorisés pour les champs de l'entité
+     * Les types PHP natifs autorisés pour les champs de l'entité
      */
-    private const TYPES_VALIDES = [
-        'string',
-        'int',
-        'float',
-        'bool',
-        'date',
-    ];
+    private const TYPES_VALIDES = ['string', 'int', 'float', 'bool'];
 
     /**
-     * Correspondance entre les types saisis et les types PHP
-     * Les types absents de ce tableau sont identiques en PHP
+     * Les types autorisés qui correspondent à une classe PHP
+     * Exemple: date -> DateTime
      */
     private const TYPES_PHP = ['date' => 'DateTime'];
+
+    /**
+     * Retourne tous les types autorisés pour les champs de l'entité
+     * Les types natifs puis les types qui correspondent à une classe PHP
+     * @return array<string>
+     */
+    private function getTypesValides(): array
+    {
+        return array_merge(self::TYPES_VALIDES, array_keys(self::TYPES_PHP));
+    }
 
     protected function configure(): void
     {
@@ -179,12 +183,12 @@ class CreateEntityCommand extends CommandManage
                 break;
             }
             $type = self::$stdOutput->ask(
-                'Type (' . implode(', ', self::TYPES_VALIDES) . ')',
+                'Type (' . implode(', ', $this->getTypesValides()) . ')',
                 'string',
                 function (string $value): string {
-                    if (in_array($value, self::TYPES_VALIDES, true) === false) {
+                    if (in_array($value, $this->getTypesValides(), true) === false) {
                         throw new \InvalidArgumentException(
-                            'Type invalide. Types autorisés : ' . implode(', ', self::TYPES_VALIDES)
+                            'Type invalide. Types autorisés : ' . implode(', ', $this->getTypesValides())
                         );
                     }
                     return $value;
@@ -207,10 +211,10 @@ class CreateEntityCommand extends CommandManage
         if (preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $name) === 0) {
             throw new \InvalidArgumentException("Le nom du champ <$name> est invalide");
         }
-        if (in_array($type, self::TYPES_VALIDES, true) === false) {
+        if (in_array($type, $this->getTypesValides(), true) === false) {
             throw new \InvalidArgumentException(
                 "Le type <$type> du champ <$name> est invalide. Types autorisés : "
-                . implode(', ', self::TYPES_VALIDES)
+                . implode(', ', $this->getTypesValides())
             );
         }
         return ['name' => $name, 'type' => $type];
