@@ -15,6 +15,7 @@ use Studoo\EduFramework\Commands\Extends\CkeckStack;
 use Studoo\EduFramework\Commands\Extends\CommandBanner;
 use Studoo\EduFramework\Commands\Extends\CommandManage;
 use Studoo\EduFramework\Core\ConfigCore;
+use Studoo\EduFramework\Core\Mongo\MongoService;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -105,6 +106,15 @@ class StartCommand extends CommandManage
 
         $check = new CkeckStack(self::$outPut, self::$stdOutput);
         $check->render();
+
+        // Projet qui utilise MongoDB (MONGODB_URI définie) sans l'extension PHP mongodb :
+        // le serveur local ne permet pas d'utiliser MongoDB, seul Docker la fournit
+        if (MongoService::isConfigured() === true && extension_loaded('mongodb') === false) {
+            self::$stdOutput->warning([
+                "MongoDB n'est pas utilisable depuis le serveur local : l'extension PHP mongodb n'est pas installée.",
+                "Les pages qui utilisent MongoDB afficheront une erreur. Lancez l'application dans Docker : docker compose up -d",
+            ]);
+        }
 
         self::$stdOutput->writeln([
             '',

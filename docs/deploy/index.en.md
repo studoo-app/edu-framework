@@ -96,7 +96,7 @@ name: mon-app
 
 php:
   version: "8.4"
-  extensions: [pdo_sqlite, pdo_mysql, mbstring, zip, intl, opcache]
+  extensions: [pdo_sqlite, pdo_mysql, mbstring, zip, intl, opcache, mongodb]
 
 # Database managed by FrankenDeploy (container on the server)
 database:
@@ -115,7 +115,19 @@ deploy:
     - var/sessions
     - var/sqlite
     - public/upload
+
+# MongoDB document database (MongoService), optional
+mongodb:
+  enabled: false
+  managed: false
 ```
+
+!!! info "MongoDB in production"
+
+    If the application uses [MongoDB](../build/mongodb.md), enable the `mongodb` section: the PHP mongodb extension is already installed by the `Dockerfile` of the project.
+
+    - **Server managed by FrankenDeploy**: `enabled: true` and `managed: true`. FrankenDeploy creates a MongoDB container on the server and injects the `MONGODB_URI` variable, which contains the name of the database.
+    - **External server** (MongoDB Atlas...): `enabled: true` and `managed: false`, then set the address of the server: `frankendeploy env set prod MONGODB_URI --from-stdin`.
 
 !!! info "The healthcheck"
 

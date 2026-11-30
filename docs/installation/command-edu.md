@@ -144,7 +144,7 @@ La commande `make:entity` génère les **deux fichiers du modèle** pour une tab
 php bin/edu make:entity Ville
 ```
 
-La commande demande alors les champs de la table un par un : le nom du champ (une valeur vide met fin à la saisie) puis son type (`string`, `int`, `float`, `bool`, `string` par défaut).
+La commande demande alors les champs de la table un par un : le nom du champ (une valeur vide met fin à la saisie) puis son type (`string`, `int`, `float`, `bool`, `date`, `string` par défaut). Le type `date` génère un objet `DateTime`.
 
 Vous pouvez aussi passer les champs directement avec l'option `--fields` :
 

@@ -29,6 +29,7 @@ use Studoo\EduFramework\Core\Exception\ErrorHttpStatusException;
 use Studoo\EduFramework\Core\Logs\HttpRequestLogger;
 use Studoo\EduFramework\Core\Logs\LogsService;
 use Studoo\EduFramework\Core\Logs\SqlQueryLogger;
+use Studoo\EduFramework\Core\Mongo\MongoCollector;
 use Studoo\EduFramework\Core\Profiler\CodeProfiler;
 use Studoo\EduFramework\Core\Service\DatabaseService;
 use Studoo\EduFramework\Core\View\TwigCore;
@@ -61,6 +62,10 @@ class LoadCouchCore
         // barre de debug, l'application pouvant rester en mémoire entre deux requêtes
         // (mode worker de FrankenPHP)
         CacheCollector::reset();
+
+        // Base de documents MongoDB (MongoService) : même principe, la connexion n'est ouverte
+        // qu'à la première commande et les commandes collectées sont vidées à chaque requête
+        MongoCollector::reset();
 
         // Gestion des logs (le service de logs nécessite le driver PDO SQLite)
         if (in_array('sqlite', PDO::getAvailableDrivers(), true)) {
