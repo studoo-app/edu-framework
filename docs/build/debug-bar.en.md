@@ -379,6 +379,7 @@ Look for **wide yellow rectangles**: that is the time consumed by your own code.
 
 - **Hovering** over a rectangle shows the function name, its file, its inclusive time and its self time.
 - A **click** zooms in on the function: it takes the full width, and its parents remain displayed, dimmed, above it. The **call path** above the graph lets you go back up with one click, the ++esc++ key goes up one level and the **Réinitialiser le zoom** (Reset zoom) button returns to the whole request.
+- The **−** / **+** buttons (or ++ctrl++ / ++cmd++ + mouse wheel, or pinching on a touchpad) **widen the graph**, which then scrolls horizontally (scrollbar, ++shift++ + mouse wheel or two-finger swipe): narrow functions become readable. The name of the rectangles that overflow on the left stays displayed at the edge of the graph. Clicking a function or **Réinitialiser le zoom** (Reset zoom) fits the graph back to the screen width.
 - Below the graph, the **details** of the zoomed function give its file, its origin, its times and the **Voir les appelants et les appelés** (See callers and callees) link, which shows the same tables as the **Tableau** tab.
 - The **Rechercher une fonction** (Search for a function) field highlights the functions whose name contains the text entered and shows the total time they represent (Example: `Twig` or `Repository`).
 
