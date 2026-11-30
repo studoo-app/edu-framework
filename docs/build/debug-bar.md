@@ -379,6 +379,7 @@ Cherchez **les rectangles jaunes larges** : c'est le temps consommé par votre p
 
 - Le **survol** d'un rectangle affiche le nom de la fonction, son fichier, son temps inclusif et son temps propre.
 - Un **clic** zoome sur la fonction : elle prend toute la largeur, ses parents restent affichés en atténué au-dessus. Le **chemin d'appels** au-dessus du graphe permet de remonter d'un clic, la touche ++esc++ remonte d'un niveau et le bouton **Réinitialiser le zoom** revient à la requête entière.
+- Les boutons **−** / **+** (ou ++ctrl++ / ++cmd++ + molette, ou le pincement sur un pavé tactile) **élargissent le graphe**, qui défile alors horizontalement (barre de défilement, ++shift++ + molette ou glisser à deux doigts) : les fonctions étroites deviennent lisibles. Le nom des rectangles qui débordent à gauche reste affiché au bord du graphe. Un clic sur une fonction ou **Réinitialiser le zoom** remet le graphe à la largeur de l'écran.
 - Sous le graphe, le **détail** de la fonction zoomée donne son fichier, son origine, ses temps et le lien **Voir les appelants et les appelés**, qui affiche les mêmes tableaux que l'onglet **Tableau**.
 - Le champ **Rechercher une fonction** surligne les fonctions dont le nom contient le texte saisi et indique le temps total qu'elles représentent (Exemple : `Twig` ou `Repository`).
 
