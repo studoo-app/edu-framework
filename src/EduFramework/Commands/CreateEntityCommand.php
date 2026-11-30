@@ -49,7 +49,13 @@ class CreateEntityCommand extends CommandManage
     /**
      * Les types autorisés pour les champs de l'entité
      */
-    private const TYPES_VALIDES = ['string', 'int', 'float', 'bool', 'date'];
+    private const TYPES_VALIDES = [
+        'string',
+        'int',
+        'float',
+        'bool',
+        'date',
+    ];
 
     /**
      * Correspondance entre les types saisis et les types PHP
@@ -229,7 +235,7 @@ class CreateEntityCommand extends CommandManage
      */
     private function toPhpType(string $type): string
     {
-        return self::TYPES_PHP[$type] ?? $type;
+        return (self::TYPES_PHP[$type] ?? $type);
     }
 
     /**
