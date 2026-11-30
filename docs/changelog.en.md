@@ -2,6 +2,23 @@
 
 **Overview of the Edu Framework releases**
 
+## v2.18.0 - 30/11/2026
+
+**features**
+
+- [#211](https://github.com/studoo-app/edu-framework/pull/211) `make:entity`: new `date` field type (`--fields` option and interactive mode), generated as a `DateTime` object in the entity (property, constructor parameter, getter and setter) and hydrated with `new DateTime(...)` in the repository. The `use DateTime;` import is only added when the entity has a date field
+- [#213](https://github.com/studoo-app/edu-framework/pull/213) Profiler, **Code** tab: horizontal zoom of the flamegraph (Flamegraph, Chronologique and Comparer modes) with the **−** / **+** buttons or Ctrl/⌘ + mouse wheel (touchpad pinch), centred on the cursor. The widened graph scrolls horizontally (scrollbar always visible, time axis kept in sync) and the name of the rectangles that overflow on the left stays displayed; clicking a function or **Réinitialiser le zoom** (Reset zoom) fits it back to the screen width
+
+**maintenance**
+
+- [#210](https://github.com/studoo-app/edu-framework/pull/210) `MongoService`, `MongoCollector`, `MongoCommandSubscriber` and `check:config`: Codacy and DeepSource alerts fixed (conditions, multi-line arrays, error messages as constants)
+- `composer.lock`: dependencies on stable versions instead of development branches (`vlucas/phpdotenv` v5.8.0, `nette/utils` v4.1.6, `psr/log` 3.0.2, `phpstan/phpdoc-parser` 2.4.1, `graham-campbell/result-type` v1.2.0) and PHPUnit 13.4.7
+- Backward compatible with v2.17: no new dependency, the existing `make:entity` field types are generated unchanged
+
+**documentation**
+
+- update [The bin/edu command](installation/command-edu.md) (`date` type of `make:entity`) and [The debug bar and the profiler](build/debug-bar.md) (horizontal zoom of the flamegraph)
+
 ## v2.17.0 - 28/11/2026
 
 **features**
