@@ -21,7 +21,7 @@ APP_ENV=dev
 
 !!! warning "Production mode"
 
-    The `/_debug/profiler`, `/edu-logs`, `/edu-sql-logs` and `/edu-sql-explain` routes are registered **only in dev mode**.
+    The `/_debug/profiler`, `/_debug/env`, `/edu-logs`, `/edu-sql-logs` and `/edu-sql-explain` routes are registered **only in dev mode**.
     They are therefore not accessible when `APP_ENV=prod`.
 
 ## The debug bar
@@ -54,6 +54,27 @@ The bar is displayed automatically at the bottom of every page. Each block shows
     The `×` button on the right of the bar collapses it.
     A button with the Edu Framework logo then appears at the bottom right of the screen to show it again.
     This state is remembered (localStorage) from one page to the next.
+
+## The Environment page
+
+The environment badge (`DEV`) on the right of the bar opens the **Environment** page (also reachable from the profiler sidebar):
+
+```
+http://localhost:8042/_debug/env
+```
+
+It describes the runtime environment of the application in four parts:
+
+- **stack diagram**: the browser, the web server (FrankenPHP / Caddy or the PHP built-in server), the PHP application (PHP, Edu Framework and Twig versions) and the services it connects to — database, cache, MongoDB, mail (SMTP) and the logs database — with the **protocol and port** of each connection and the **administration tools** (phpMyAdmin, DbGate, Redis Insight, Mongo Express, Mailpit, profiler). Each service is coloured according to its state: green when it answers, red when it is configured but unreachable, grey when the application does not use it;
+- **stacks and versions**: for each stack, the version (read from the server itself: PDO server version, `INFO server` for Redis, `buildInfo` for MongoDB, Mailpit API), the address used by the application, useful settings and the environment variables that configure it;
+- **environment variables**: grouped as in the `.env` (`## << Config ...` blocks), with the `.env.example` description, the **value read by the application** and its **source**. A struck-through value is defined in a lower-priority source and is therefore overridden (example: in Docker, `DB_HOST` is `database`, the service name, and not `127.0.0.1` from the `.env`);
+- installed **PHP extensions** and **Composer packages**, with their version.
+
+The priority order of the variables is the one of `ConfigCore::loadEnv()`: process environment (variables passed by Docker in `compose.yaml`) > `.env.local` > `.env`. Missing `DB_*` and `REDIS_*` variables are derived from `DATABASE_URL` and `REDIS_URL`.
+
+!!! note "Secrets are never displayed"
+
+    The value of variables whose name denotes a secret (`PASSWORD`, `SECRET`, `TOKEN`, `KEY`, ...) is replaced by `••••••••`, and the password of a URL (`DATABASE_URL`, `REDIS_URL`, `MAILER_DSN`) is masked. An empty value is still shown as `(vide)` (empty): you can see that a password is not set.
 
 ## The profiler
 

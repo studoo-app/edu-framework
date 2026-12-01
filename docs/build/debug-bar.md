@@ -21,7 +21,7 @@ APP_ENV=dev
 
 !!! warning "Mode production"
 
-    Les routes `/_debug/profiler`, `/edu-logs`, `/edu-sql-logs` et `/edu-sql-explain` ne sont enregistrées **qu'en mode dev**.
+    Les routes `/_debug/profiler`, `/_debug/env`, `/edu-logs`, `/edu-sql-logs` et `/edu-sql-explain` ne sont enregistrées **qu'en mode dev**.
     Elles ne sont donc pas accessibles lorsque `APP_ENV=prod`.
 
 ## La barre de debug
@@ -54,6 +54,27 @@ La barre s'affiche automatiquement en bas de chaque page. Chaque bloc affiche un
     Le bouton `×` à droite de la barre permet de la réduire.
     Un bouton avec le logo Edu Framework apparaît alors en bas à droite de l'écran pour la réafficher.
     Cet état est mémorisé (localStorage) d'une page à l'autre.
+
+## La page Environnement
+
+Le badge de l'environnement (`DEV`) à droite de la barre ouvre la page **Environnement** (aussi accessible depuis la barre latérale du profiler) :
+
+```
+http://localhost:8042/_debug/env
+```
+
+Elle décrit l'environnement d'exécution de l'application en quatre parties :
+
+- **schéma des stacks** : le navigateur, le serveur web (FrankenPHP / Caddy ou serveur PHP intégré), l'application PHP (versions de PHP, d'Edu Framework et de Twig) et les services auxquels elle se connecte — base de données, cache, MongoDB, mail (SMTP) et base des logs — avec le **protocole et le port** de chaque connexion et les **outils d'administration** (phpMyAdmin, DbGate, Redis Insight, Mongo Express, Mailpit, profiler). Chaque service est coloré selon son état : vert s'il répond, rouge s'il est configuré mais injoignable, gris s'il n'est pas utilisé par l'application ;
+- **stacks et versions** : pour chaque stack, la version (lue sur le serveur lui-même : version du serveur sur la connexion PDO, `INFO server` pour Redis, `buildInfo` pour MongoDB, API de Mailpit), l'adresse utilisée par l'application, les réglages utiles et les variables d'environnement qui la configurent ;
+- **variables d'environnement** : regroupées comme dans le `.env` (blocs `## << Config ...`), avec la description du `.env.example`, la **valeur lue par l'application** et sa **source**. Une valeur barrée est définie dans une source moins prioritaire et donc remplacée (exemple : dans Docker, `DB_HOST` vaut `database`, le nom du service, et non `127.0.0.1` du `.env`) ;
+- **extensions PHP** et **paquets Composer** installés, avec leur version.
+
+L'ordre de priorité des variables est celui de `ConfigCore::loadEnv()` : environnement du processus (variables passées par Docker dans `compose.yaml`) > `.env.local` > `.env`. Les variables `DB_*` et `REDIS_*` absentes sont déduites de `DATABASE_URL` et `REDIS_URL`.
+
+!!! note "Les secrets ne sont jamais affichés"
+
+    La valeur des variables dont le nom désigne un secret (`PASSWORD`, `SECRET`, `TOKEN`, `KEY`, ...) est remplacée par `••••••••`, et le mot de passe d'une URL (`DATABASE_URL`, `REDIS_URL`, `MAILER_DSN`) est masqué. Une valeur vide reste affichée `(vide)` : on voit ainsi qu'un mot de passe n'est pas renseigné.
 
 ## Le profiler
 
