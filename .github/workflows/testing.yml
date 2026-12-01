@@ -41,6 +41,18 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 5
+      postgres:
+        # https://hub.docker.com/_/postgres (tests du driver DatabasePgsql)
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
       mongo:
         # https://hub.docker.com/_/mongo (tests de MongoService)
         image: mongo:8
@@ -65,7 +77,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php-versions }}
-          extensions: mbstring, xml, ctype, iconv, intl, pdo_sqlite, dom, filter, gd, iconv, json, mbstring, pdo, curl, excimer, mongodb
+          extensions: mbstring, xml, ctype, iconv, intl, pdo_sqlite, pdo_mysql, pdo_pgsql, dom, filter, gd, iconv, json, mbstring, pdo, curl, excimer, mongodb
         env:
           update: true
 
@@ -100,10 +112,16 @@ jobs:
       - name: Run tests and collect coverage
         # EDU_TEST_REDIS_* : serveur Redis des tests RedisCacheTest (ignorés s'il est injoignable)
         # EDU_TEST_MONGODB_URI : serveur MongoDB des tests MongoServiceIntegrationTest
+        # EDU_TEST_PGSQL_* : serveur PostgreSQL des tests DatabasePgsqlTest (ignorés s'il est injoignable)
         env:
           EDU_TEST_REDIS_HOST: 127.0.0.1
           EDU_TEST_REDIS_PORT: 6379
           EDU_TEST_MONGODB_URI: mongodb://127.0.0.1:27017
+          EDU_TEST_PGSQL_HOST: 127.0.0.1
+          EDU_TEST_PGSQL_PORT: 5432
+          EDU_TEST_PGSQL_USER: postgres
+          EDU_TEST_PGSQL_PASSWORD: postgres
+          EDU_TEST_PGSQL_DB: postgres
         run: vendor/bin/phpunit --coverage-clover clover.xml
 
       - name: Upload coverage to Codacy

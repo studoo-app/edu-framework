@@ -22,7 +22,7 @@ Voici les quatre opérations que nous allons construire pour l'entité `ville` :
 
 ## Prérequis
 
-Vous devez activer le service DatabaseService pour utiliser une base de données MySQL, MariaDB ou SQLite.
+Vous devez activer le service DatabaseService pour utiliser une base de données MySQL, MariaDB, PostgreSQL ou SQLite.
 
 !!! info "Lecture obligatoire"
 

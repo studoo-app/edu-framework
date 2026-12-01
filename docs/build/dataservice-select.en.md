@@ -22,7 +22,7 @@ Here are the four operations we are going to build for the `ville` (city) entity
 
 ## Prerequisites
 
-You must enable the DatabaseService service to use a MySQL, MariaDB or SQLite database.
+You must enable the DatabaseService service to use a MySQL, MariaDB, PostgreSQL or SQLite database.
 
 !!! info "Required reading"
 

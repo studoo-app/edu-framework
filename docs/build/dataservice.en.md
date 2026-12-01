@@ -18,9 +18,11 @@ classDiagram
     }
     class DatabaseMysql
     class DatabaseMariadb
+    class DatabasePgsql
     class DatabaseSqlite
     DatabaseMysql ..|> DatabaseInterface
     DatabaseMariadb ..|> DatabaseInterface
+    DatabasePgsql ..|> DatabaseInterface
     DatabaseSqlite ..|> DatabaseInterface
     DatabaseService ..> DatabaseInterface : depending on DB_TYPE
     DatabaseInterface ..> PDO : getManager()
@@ -35,7 +37,11 @@ DatabaseService implements the [PHP Data Objects (PDO)](https://www.php.net/manu
 
 
 ## Prerequisites
-You need a MySQL, MariaDB or SQLite database to use this class.
+You need a MySQL, MariaDB, PostgreSQL or SQLite database to use this class.
+
+!!! info "PostgreSQL"
+
+    The `pgsql` type is available from Edu Framework v2.19.0. It requires the PHP `pdo_pgsql` extension; the default PostgreSQL port is `5432`.
 Some database connection details are required to configure the database connection.
 
 
@@ -49,7 +55,7 @@ You must edit the following variables in the `.env` file:
 | Variable | Default value | Description                                                                       |
 |--------|-------------------|-----------------------------------------------------------------------------------|
 | **DB_HOST_STATUS**       | false             | `true` to enable the database connection, `false` to disable it                   |
-| **DB_TYPE**  | mysql             | the database type `mysql` `mariadb` `sqlite`                                      |
+| **DB_TYPE**  | mysql             | the database type `mysql` `mariadb` `pgsql` `sqlite`                              |
 | **DB_HOST**  | 127.0.0.1         | the IP address or name of the database server                                     |
 | **DB_SOCKET**  | 3306              | the database port (socket)                                                        |
 | **DB_USER**  | root              | the database user name                                                            |
@@ -62,7 +68,7 @@ Example database configuration in the `.env` file:
 ## << Config Database
 ## to enable the database connection, set DB_HOST_STATUS=true
 DB_HOST_STATUS=false
-## Database type (mysql,mariadb)
+## Database type (mysql,mariadb,pgsql,sqlite)
 DB_TYPE=mysql
 ## IP or name of the database server
 DB_HOST=127.0.0.1
