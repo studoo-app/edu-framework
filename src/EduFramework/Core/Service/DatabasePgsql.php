@@ -1,6 +1,6 @@
 <?php
 
-/*
+/**
  * Edu Framework by studoo labs
  *
  * @author Benoit Foujols
