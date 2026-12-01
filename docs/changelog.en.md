@@ -2,6 +2,23 @@
 
 **Overview of the Edu Framework releases**
 
+## v2.19.0 - 01/12/2026
+
+**features**
+
+- [#215](https://github.com/studoo-app/edu-framework/pull/215) PostgreSQL driver `DatabasePgsql`: `DatabaseService` now connects to PostgreSQL with `DB_TYPE=pgsql` (and with a `DATABASE_URL` `postgres://` / `postgresql://`, already translated by `ConfigCore`). Requires the PHP `pdo_pgsql` extension; the port is optional (`DB_SOCKET` empty => 5432). Queries are traced in the debug bar in dev mode, like MySQL and MariaDB. Until now `DB_TYPE=pgsql` raised `ErrorDatabaseNotExistException`
+- Profiler: PostgreSQL label for the database engine (the EXPLAIN analysis stays limited to MySQL, MariaDB and SQLite)
+
+**maintenance**
+
+- CI: PostgreSQL 17 service and `pdo_pgsql` / `pdo_mysql` extensions to run the `DatabasePgsql` integration tests (`EDU_TEST_PGSQL_*`, skipped without a server)
+- Backward compatible with v2.18: no new dependency, the MySQL, MariaDB and SQLite drivers are unchanged
+
+**documentation**
+
+- new page [Run the tests automatically with GitHub Actions (CI)](build/integration-continue.md): beginner part (unit tests workflow on SQLite, failing pull request, protection of `main`, PHP matrix, coverage, badge) and advanced part (configurable test database with the `TEST_*` variables, MariaDB, PostgreSQL, Redis and MongoDB service containers)
+- update [DatabaseService - Handling data](build/dataservice.md), [Building the CRUD](build/dataservice-select.md), [Build](build/index.md), [Features](features.md) (PostgreSQL) and [Test your application (unit tests)](build/tests-unitaires.md) (link to the CI page)
+
 ## v2.18.0 - 30/11/2026
 
 **features**
