@@ -69,6 +69,7 @@ Suivez les étapes dans l'ordre : chacune s'appuie sur la précédente.
 | Page | Ce que l'on apprend |
 |------|---------------------|
 | [Tester son application (tests unitaires)](tests-unitaires.md) | Écrire et lancer des tests PHPUnit, tester plusieurs cas avec un DataProvider, tester un repository et un controller |
+| [Lancer les tests automatiquement (CI GitHub Actions)](integration-continue.md) | Lancer les tests à chaque push avec GitHub Actions, protéger la branche `main`, tester sur MariaDB, PostgreSQL, Redis et MongoDB |
 
 ## Approfondir le framework
 
@@ -77,7 +78,7 @@ Après une première prise en main, ces pages détaillent les briques utilisées
 | Page | Ce que l'on apprend | Dans Symfony |
 |------|---------------------|--------------|
 | [Request - La gestion des requêtes HTTP](resquet.md) | Lire les paramètres, la méthode HTTP, les en-têtes et les fichiers envoyés | `Request` de HttpFoundation |
-| [DatabaseService - La gestion des données](dataservice.md) | Se connecter à une base MySQL, MariaDB ou SQLite | Doctrine DBAL |
+| [DatabaseService - La gestion des données](dataservice.md) | Se connecter à une base MySQL, MariaDB, PostgreSQL ou SQLite | Doctrine DBAL |
 | [Route - Générer une URL par le nom](route.md) | Ne jamais écrire une URL « en dur » dans le code ou les templates | `path()`, `generateUrl()` |
 | [Les erreurs HTTP](http-error.md) | Les codes 403, 404, 405 et 500, et la personnalisation des pages d'erreur | `HttpException`, templates d'erreur |
 | [La barre de debug et le profiler](debug-bar.md) | Analyser une requête, ses requêtes SQL et ses performances | Web Debug Toolbar et Profiler |

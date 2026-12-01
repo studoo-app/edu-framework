@@ -18,9 +18,11 @@ classDiagram
     }
     class DatabaseMysql
     class DatabaseMariadb
+    class DatabasePgsql
     class DatabaseSqlite
     DatabaseMysql ..|> DatabaseInterface
     DatabaseMariadb ..|> DatabaseInterface
+    DatabasePgsql ..|> DatabaseInterface
     DatabaseSqlite ..|> DatabaseInterface
     DatabaseService ..> DatabaseInterface : selon DB_TYPE
     DatabaseInterface ..> PDO : getManager()
@@ -35,7 +37,11 @@ DatabaseService implémente l'interface de [PHP Data Objects (PDO)](https://www.
 
 
 ## Prérequis
-Vous devez avoir une base de données MySQL, MariaDB ou SQLite pour utiliser cette classe.
+Vous devez avoir une base de données MySQL, MariaDB, PostgreSQL ou SQLite pour utiliser cette classe.
+
+!!! info "PostgreSQL"
+
+    Le type `pgsql` est disponible à partir de la version v2.19.0 d'Edu Framework. Il nécessite l'extension PHP `pdo_pgsql` ; le port par défaut de PostgreSQL est `5432`.
 Quelques informations de connexion à la base de données sont nécessaires pour configurer la connexion à la base de données.
 
 
@@ -49,7 +55,7 @@ Vous devez modifier les variables suivantes dans le fichier `.env` :
 | Variable | Valeur par défaut | Description                                                                       |
 |--------|-------------------|-----------------------------------------------------------------------------------|
 | **DB_HOST_STATUS**       | false             | `true` pour activer la connexion à la base de données, `false` pour la désactiver |
-| **DB_TYPE**  | mysql             | le type de base de données `mysql` `mariadb` `sqlite`                             |
+| **DB_TYPE**  | mysql             | le type de base de données `mysql` `mariadb` `pgsql` `sqlite`                     |
 | **DB_HOST**  | 127.0.0.1         | l'adresse IP ou le nom du serveur de base de données                              |
 | **DB_SOCKET**  | 3306              | le port (socket) de la base de données                                            |
 | **DB_USER**  | root              | le nom de l'utilisateur de la base de données                                      |
@@ -62,7 +68,7 @@ Exemple de configuration de la base de données dans le fichier `.env` :
 ## << Config Database
 ## pour activer la connexion à la base de données, il faut mettre DB_HOST_STATUS=true
 DB_HOST_STATUS=false
-## Type de base de données (mysql,mariadb)
+## Type de base de données (mysql,mariadb,pgsql,sqlite)
 DB_TYPE=mysql
 ## IP ou nom du serveur de base de données
 DB_HOST=127.0.0.1

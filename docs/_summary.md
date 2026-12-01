@@ -21,6 +21,7 @@
     * [Mettre des données en cache avec Redis](build/cache-redis.md)
     * [Stocker des documents avec MongoDB](build/mongodb.md)
     * [Tester son application (tests unitaires)](build/tests-unitaires.md)
+    * [Lancer les tests automatiquement (CI GitHub Actions)](build/integration-continue.md)
     * [Request - La gestion des requêtes HTTP](build/resquet.md)
     * [DatabaseService - La gestion des données](build/dataservice.md)
     * [Déclarer une route avec #[Route]](build/route-attribute.md)

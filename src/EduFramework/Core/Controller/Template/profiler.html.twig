@@ -1230,7 +1230,7 @@
             }
 
             function engineLabel(data) {
-                var names = { mysql: 'MySQL', mariadb: 'MariaDB', sqlite: 'SQLite' };
+                var names = { mysql: 'MySQL', mariadb: 'MariaDB', pgsql: 'PostgreSQL', sqlite: 'SQLite' };
                 if (!data.driver) { return ''; }
                 var version = (data.server_version || '').replace(/-MariaDB.*$/i, '');
                 return (names[data.driver] || data.driver) + (version ? ' ' + version : '');
