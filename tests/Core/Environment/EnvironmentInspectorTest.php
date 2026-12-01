@@ -2,191 +2,103 @@
 
 namespace Core\Environment;
 
-use PHPUnit\Framework\TestCase;
+use PDO;
+use ReflectionProperty;
 use Studoo\EduFramework\Core\ConfigCore;
 use Studoo\EduFramework\Core\Controller\Debug\DebugEnvController;
 use Studoo\EduFramework\Core\Controller\Request;
 use Studoo\EduFramework\Core\Environment\EnvironmentInspector;
+use Studoo\EduFramework\Core\Environment\ServiceProbe;
+use Studoo\EduFramework\Core\Environment\Stack;
+use Studoo\EduFramework\Core\Service\DatabaseService;
 
 /**
- * Page Environnement de la barre de debug (/_debug/env) : lecture des fichiers .env
- * (groupes, descriptions), source de chaque variable, masquage des secrets et état des stacks
+ * Page Environnement (/_debug/env) : façade EnvironmentInspector, sondes réelles
+ * des services (sans serveur : services injoignables) et rendu du contrôleur
  */
-class EnvironmentInspectorTest extends TestCase
+class EnvironmentInspectorTest extends EnvironmentTestCase
 {
-    /** Variables modifiées par les tests (restaurées après chaque test) */
-    private const KEYS = [
-        'EDU_TEST_ENV_HOST', 'EDU_TEST_ENV_PASSWORD', 'EDU_TEST_ENV_LOCAL', 'EDU_TEST_ENV_MISSING',
-        'DB_HOST_STATUS', 'CACHE_DRIVER', 'MONGODB_URI', 'MAILER_DSN', 'APP_ENV',
-    ];
-
-    /** @var array<string, mixed> */
-    private array $backupEnv = [];
-
-    private string $basePath;
-
-    protected function setUp(): void
+    /**
+     * Contexte d'exécution, stacks dans l'ordre du schéma, extensions et paquets
+     */
+    public function testInspectorDescribesTheEnvironment(): void
     {
-        $this->basePath = sys_get_temp_dir() . '/edu-framework-test-env-page-' . uniqid() . '/';
-        mkdir($this->basePath, 0700);
-        foreach (self::KEYS as $key) {
-            if (array_key_exists($key, $_ENV) === true) {
-                $this->backupEnv[$key] = $_ENV[$key];
+        $this->setEnv(['DB_HOST_STATUS' => 'false', 'CACHE_DRIVER' => 'none']);
+        $inspector = new EnvironmentInspector($this->basePath, [], 'cli', $this->fakeProbe(['isDocker' => true]));
+
+        self::assertSame('Docker', $inspector->runtime()['context']);
+        self::assertSame(['web', 'php', 'database', 'cache', 'mongo', 'mail', 'logs'], array_keys($inspector->stacks()));
+        self::assertArrayHasKey('Core', $inspector->extensions());
+        self::assertArrayHasKey('twig/twig', $inspector->packages());
+
+        file_put_contents($this->basePath . '.env', "EDU_TEST_ENV_HOST=1\n");
+        putenv('EDU_TEST_ENV_HOST=2');
+        $variables = $inspector->variables()[0]['variables'][0];
+        self::assertSame('Docker (compose.yaml)', $variables['sourceLabel']);
+    }
+
+    /**
+     * Sondes réelles : serveur SMTP et API Mailpit injoignables, versions locales
+     */
+    public function testRealProbesWithoutServers(): void
+    {
+        $probe = new ServiceProbe();
+
+        // Port 1 : aucun service n'y écoute, la connexion est refusée sans avertissement PHP
+        self::assertNull($probe->smtpBanner('127.0.0.1', 1));
+        self::assertSame('', $probe->mailpitVersion('127.0.0.1', '1'));
+        self::assertMatchesRegularExpression('/^\d+\.\d+/', $probe->sqliteVersion());
+        self::assertIsString($probe->frankenphpVersion());
+        self::assertIsBool($probe->isDocker());
+        self::assertTrue($probe->mongoRequirementError() === null || is_string($probe->mongoRequirementError()));
+    }
+
+    /**
+     * Version de la base de données lue sur la connexion PDO de DatabaseService
+     */
+    public function testRealDatabaseProbe(): void
+    {
+        $property = new ReflectionProperty(DatabaseService::class, 'dbConnect');
+        $previous = $property->isInitialized() ? $property->getValue() : null;
+        $property->setValue(null, new PDO('sqlite::memory:'));
+
+        try {
+            $version = (new ServiceProbe())->databaseVersion();
+            self::assertSame('sqlite', $version['driver']);
+            self::assertMatchesRegularExpression('/^\d+\.\d+/', $version['server']);
+        } finally {
+            if ($previous !== null) {
+                $property->setValue(null, $previous);
             }
-            unset($_ENV[$key], $_SERVER[$key]);
-            putenv($key);
         }
-        new ConfigCore(['base_path' => $this->basePath]);
     }
 
-    protected function tearDown(): void
+    /**
+     * Sans serveur Redis, la sonde lève une exception : la stack du cache est "injoignable"
+     */
+    public function testRealRedisProbeWithoutServer(): void
     {
-        foreach (self::KEYS as $key) {
-            unset($_ENV[$key], $_SERVER[$key]);
-            putenv($key);
+        $this->setEnv(['CACHE_DRIVER' => 'file']);
+        \Studoo\EduFramework\Core\Cache\CacheService::setCache(null);
+
+        try {
+            (new ServiceProbe())->redisVersion();
+            self::fail('Une exception est attendue : le cache n\'utilise pas Redis');
+        } catch (\Throwable $exception) {
+            self::assertStringContainsString('CACHE_DRIVER=redis', $exception->getMessage());
+        } finally {
+            \Studoo\EduFramework\Core\Cache\CacheService::setCache(null);
         }
-        foreach ($this->backupEnv as $key => $value) {
-            $_ENV[$key] = $value;
-        }
-        foreach (['.env', '.env.local', '.env.example'] as $file) {
-            if (is_file($this->basePath . $file)) {
-                unlink($this->basePath . $file);
-            }
-        }
-        rmdir($this->basePath);
     }
 
-    public function testParseEnvFileReadsGroupsDescriptionsAndCommentedKeys(): void
-    {
-        $parsed = EnvironmentInspector::parseEnvFile(<<<'ENV'
-            #   ____  _
-            ## << Config Database
-            ## Type de base de données
-            ## (mysql, pgsql)
-            DB_TYPE=mysql
-
-            DB_NAME="app db"
-            ## >> Config Database
-
-            ## << Config Cache
-            ## Alternative au format URL
-            # REDIS_URL=redis://127.0.0.1:6379/0
-            ## >> Config Cache
-            OTHER=1
-            ENV);
-
-        self::assertSame(['DB_TYPE' => 'mysql', 'DB_NAME' => 'app db', 'OTHER' => '1'], $parsed['values']);
-        self::assertSame('Database', $parsed['meta']['DB_TYPE']['group']);
-        self::assertSame("Type de base de données\n(mysql, pgsql)", $parsed['meta']['DB_TYPE']['description']);
-        // Une ligne vide sépare la description de la variable suivante
-        self::assertSame('', $parsed['meta']['DB_NAME']['description']);
-        // Variable optionnelle documentée en commentaire : décrite, sans valeur
-        self::assertSame('Cache', $parsed['meta']['REDIS_URL']['group']);
-        self::assertSame('Alternative au format URL', $parsed['meta']['REDIS_URL']['description']);
-        self::assertArrayNotHasKey('REDIS_URL', $parsed['values']);
-        // Hors d'un bloc "## << Config ..." : pas de groupe
-        self::assertSame('', $parsed['meta']['OTHER']['group']);
-    }
-
-    public function testSecretsAreNeverDisplayed(): void
-    {
-        self::assertTrue(EnvironmentInspector::isSecret('DB_PASSWORD'));
-        self::assertTrue(EnvironmentInspector::isSecret('APP_SECRET'));
-        self::assertTrue(EnvironmentInspector::isSecret('STRIPE_API_KEY'));
-        self::assertTrue(EnvironmentInspector::isSecret('GITHUB_TOKEN'));
-        self::assertFalse(EnvironmentInspector::isSecret('EDU_PROFILER_KEEP'));
-        self::assertFalse(EnvironmentInspector::isSecret('MONGODB_URI'));
-        self::assertFalse(EnvironmentInspector::isSecret('BYPASS_CACHE'));
-
-        self::assertSame(EnvironmentInspector::MASK, EnvironmentInspector::maskValue('DB_PASSWORD', 'studoo'));
-        // Un secret vide reste vide : on voit qu'il n'est pas renseigné
-        self::assertSame('', EnvironmentInspector::maskValue('REDIS_PASSWORD', ''));
-        // Mot de passe d'une URL masqué, utilisateur et hôte conservés
-        self::assertSame(
-            'mysql://root:' . EnvironmentInspector::MASK . '@db:3306/app',
-            EnvironmentInspector::maskValue('DATABASE_URL', 'mysql://root:s3cr#t@db:3306/app')
-        );
-        self::assertSame('smtp://localhost:1025', EnvironmentInspector::maskValue('MAILER_DSN', 'smtp://localhost:1025'));
-    }
-
-    public function testShortVersion(): void
-    {
-        self::assertSame('11.4.2', EnvironmentInspector::shortVersion('5.5.5-11.4.2-MariaDB-ubu2404'));
-        self::assertSame('8.4.26', EnvironmentInspector::shortVersion('mysqlnd 8.4.26'));
-        self::assertSame('3.54.1', EnvironmentInspector::shortVersion('3.54.1'));
-    }
-
-    public function testVariablesGiveSourceAndOverriddenValues(): void
-    {
-        file_put_contents($this->basePath . '.env.example', implode("\n", [
-            '## << Config Test',
-            '## Hôte du serveur de test',
-            'EDU_TEST_ENV_HOST=127.0.0.1',
-            'EDU_TEST_ENV_PASSWORD=',
-            'EDU_TEST_ENV_LOCAL=',
-            'EDU_TEST_ENV_MISSING=',
-            '## >> Config Test',
-        ]));
-        file_put_contents($this->basePath . '.env', "EDU_TEST_ENV_HOST=127.0.0.1\nEDU_TEST_ENV_PASSWORD=studoo\nEDU_TEST_ENV_LOCAL=from-env\n");
-        file_put_contents($this->basePath . '.env.local', "EDU_TEST_ENV_LOCAL=from-local\n");
-        // Variable passée par Docker (compose.yaml) : prioritaire sur les fichiers
-        putenv('EDU_TEST_ENV_HOST=database');
-        ConfigCore::loadEnv($this->basePath);
-
-        $groups = (new EnvironmentInspector($this->basePath))->variables();
-        $variables = array_column($groups[0]['variables'], null, 'key');
-
-        self::assertSame('Test', $groups[0]['name']);
-
-        self::assertSame('database', $variables['EDU_TEST_ENV_HOST']['value']);
-        self::assertSame('process', $variables['EDU_TEST_ENV_HOST']['source']);
-        self::assertSame(['.env' => '127.0.0.1'], $variables['EDU_TEST_ENV_HOST']['overridden']);
-        self::assertSame('Hôte du serveur de test', $variables['EDU_TEST_ENV_HOST']['description']);
-
-        self::assertSame('from-local', $variables['EDU_TEST_ENV_LOCAL']['value']);
-        self::assertSame('env.local', $variables['EDU_TEST_ENV_LOCAL']['source']);
-        self::assertSame(['.env' => 'from-env'], $variables['EDU_TEST_ENV_LOCAL']['overridden']);
-
-        self::assertSame(EnvironmentInspector::MASK, $variables['EDU_TEST_ENV_PASSWORD']['value']);
-        self::assertSame('env', $variables['EDU_TEST_ENV_PASSWORD']['source']);
-
-        self::assertNull($variables['EDU_TEST_ENV_MISSING']['value']);
-        self::assertSame('missing', $variables['EDU_TEST_ENV_MISSING']['source']);
-    }
-
-    public function testStacksNotUsedAreOff(): void
-    {
-        $_ENV['DB_HOST_STATUS'] = 'false';
-        $_ENV['CACHE_DRIVER'] = 'none';
-
-        $stacks = (new EnvironmentInspector($this->basePath))->stacks();
-
-        self::assertSame(['web', 'php', 'database', 'cache', 'mongo', 'mail', 'logs'], array_keys($stacks));
-        self::assertSame(EnvironmentInspector::STATUS_OFF, $stacks['database']['status']);
-        self::assertSame(EnvironmentInspector::STATUS_OFF, $stacks['cache']['status']);
-        self::assertSame(EnvironmentInspector::STATUS_OFF, $stacks['mongo']['status']);
-        self::assertSame(EnvironmentInspector::STATUS_OFF, $stacks['mail']['status']);
-        self::assertSame(EnvironmentInspector::STATUS_OK, $stacks['php']['status']);
-        self::assertSame(PHP_VERSION, $stacks['php']['version']);
-    }
-
-    public function testFileCacheIsActive(): void
-    {
-        $_ENV['CACHE_DRIVER'] = 'file';
-
-        $cache = (new EnvironmentInspector($this->basePath))->stacks()['cache'];
-
-        self::assertSame(EnvironmentInspector::STATUS_OK, $cache['status']);
-        self::assertSame('Fichiers', $cache['product']);
-        self::assertSame('edu:', $cache['details']['Préfixe des clés']);
-    }
-
+    /**
+     * Le contrôleur affiche la page sans les secrets et sans la barre de debug
+     */
     public function testControllerRendersThePageWithoutSecrets(): void
     {
         file_put_contents($this->basePath . '.env', "EDU_TEST_ENV_PASSWORD=studoo-secret\n");
         ConfigCore::loadEnv($this->basePath);
-        $_ENV['DB_HOST_STATUS'] = 'false';
-        $_ENV['APP_ENV'] = 'dev';
+        $this->setEnv(['DB_HOST_STATUS' => 'false', 'APP_ENV' => 'dev']);
         ConfigCore::setRequest(new Request('/_debug/env', 'GET'));
 
         $html = (string) (new DebugEnvController())->execute(new Request('/_debug/env', 'GET'));
@@ -194,6 +106,7 @@ class EnvironmentInspectorTest extends TestCase
         self::assertStringContainsString('Schéma des stacks', $html);
         self::assertStringContainsString('id="var-EDU_TEST_ENV_PASSWORD"', $html);
         self::assertStringNotContainsString('studoo-secret', $html);
+        self::assertStringContainsString('class="node ' . Stack::OK, $html);
         // Page de la barre de debug : la barre n'y est pas injectée
         self::assertStringNotContainsString('id="edu-tb"', $html);
     }

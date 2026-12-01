@@ -99,7 +99,7 @@ class LoadCouchCore
             }
 
             // Route interne de la barre de debug (uniquement en mode dev)
-            if ($isDev === true && in_array('sqlite', PDO::getAvailableDrivers(), true)) {
+            if ($isDev === true && in_array('sqlite', PDO::getAvailableDrivers(), true) === true) {
                 $route->addRoute('GET', '/_debug/profiler', ProfilerController::class);
                 $route->addRoute('GET', '/edu-logs', DebugLogsController::class);
                 $route->addRoute('GET', '/edu-sql-logs', DebugSqlLogsController::class);

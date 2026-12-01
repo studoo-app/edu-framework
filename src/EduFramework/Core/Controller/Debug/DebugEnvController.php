@@ -1,6 +1,6 @@
 <?php
 
-/*
+/**
  * Edu Framework by studoo labs
  *
  * @author Benoit Foujols
@@ -33,31 +33,34 @@ class DebugEnvController implements ControllerInterface
     use studooView;
 
     /**
-     * Affiche la page Environnement
+     * Affiche la page Environnement.
+     * Les variables du serveur ($_SERVER : hôte, HTTPS, racine du site, mode worker de FrankenPHP)
+     * décrivent le serveur web ; la page n'a pas besoin des paramètres de la requête.
      *
+     * @SuppressWarnings(PHPMD.Superglobals)
+     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      * @param Request $request Requête HTTP
      * @return string|null
      */
     public function execute(Request $request): string|null
     {
-        $inspector = new EnvironmentInspector((string) ConfigCore::getConfig('base_path'));
+        $inspector = new EnvironmentInspector((string) ConfigCore::getConfig('base_path'), $_SERVER);
 
         ConfigCore::setConfig('twig_path', __DIR__ . '/../Template');
         TwigCore::setEnvironment();
 
-        return TwigCore::getEnvironment()->render(
-            'env.html.twig',
-            [
-                'version'    => ConfigCore::getConfig('version'),
-                'phpVersion' => PHP_VERSION,
-                'appEnv'     => ConfigCore::getEnv('APP_ENV'),
-                'logoEF'     => $this->logo(),
-                'runtime'    => $inspector->runtime(),
-                'stacks'     => $inspector->stacks(),
-                'extensions' => $inspector->extensions(),
-                'packages'   => $inspector->packages(),
-                'groups'     => $inspector->variables(),
-            ]
-        );
+        $context = [
+            'version' => ConfigCore::getConfig('version'),
+            'phpVersion' => PHP_VERSION,
+            'appEnv' => ConfigCore::getEnv('APP_ENV'),
+            'logoEF' => $this->logo(),
+            'runtime' => $inspector->runtime(),
+            'stacks' => $inspector->stacks(),
+            'extensions' => $inspector->extensions(),
+            'packages' => $inspector->packages(),
+            'groups' => $inspector->variables(),
+        ];
+
+        return TwigCore::getEnvironment()->render('env.html.twig', $context);
     }
 }
