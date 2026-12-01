@@ -43,10 +43,13 @@ class DatabasePgsql implements DatabaseInterface
      */
     public static function getDsn(): string
     {
-        $port = trim((string) ConfigCore::getEnv("DB_SOCKET"));
+        $dsn = 'pgsql:host=' . ConfigCore::getEnv("DB_HOST");
 
-        return 'pgsql:host=' . ConfigCore::getEnv("DB_HOST")
-            . ($port !== '' ? ';port=' . $port : '')
-            . ';dbname=' . ConfigCore::getEnv("DB_NAME");
+        $port = trim((string) ConfigCore::getEnv("DB_SOCKET"));
+        if ($port !== '') {
+            $dsn .= ';port=' . $port;
+        }
+
+        return $dsn . ';dbname=' . ConfigCore::getEnv("DB_NAME");
     }
 }
