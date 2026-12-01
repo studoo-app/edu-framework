@@ -21,6 +21,7 @@
     * [Cache data with Redis](build/cache-redis.md)
     * [Store documents with MongoDB](build/mongodb.md)
     * [Test your application (unit tests)](build/tests-unitaires.md)
+    * [Run the tests automatically (GitHub Actions CI)](build/integration-continue.md)
     * [Request - Handling HTTP requests](build/resquet.md)
     * [DatabaseService - Handling data](build/dataservice.md)
     * [Declare a route with #[Route]](build/route-attribute.md)

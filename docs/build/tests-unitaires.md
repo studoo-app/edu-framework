@@ -575,3 +575,8 @@ Explications :
     Le **Test Driven Development** consiste à écrire le test **avant** le code : on écrit un test qui échoue (rouge),
     puis le code minimum pour le faire passer (vert), puis on améliore le code sans casser le test (refactoriser).
     Essayez avec la règle du code postal de l'exercice précédent !
+
+!!! tip "Aller plus loin : lancer les tests à chaque push"
+
+    Avec l'intégration continue, GitHub lance vos tests automatiquement à chaque `git push` et sur chaque pull request :
+    voir [Lancer les tests automatiquement (CI GitHub Actions)](integration-continue.md).

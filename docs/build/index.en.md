@@ -69,6 +69,7 @@ Follow the steps in order: each one builds on the previous one.
 | Page | What you learn |
 |------|----------------|
 | [Test your application (unit tests)](tests-unitaires.md) | Write and run PHPUnit tests, test several cases with a DataProvider, test a repository and a controller |
+| [Run the tests automatically (GitHub Actions CI)](integration-continue.md) | Run the tests on every push with GitHub Actions, protect the `main` branch, test on MariaDB, PostgreSQL, Redis and MongoDB |
 
 ## Go further with the framework
 
@@ -77,7 +78,7 @@ Once you have got started, these pages detail the building blocks used in the pr
 | Page | What you learn | In Symfony |
 |------|----------------|------------|
 | [Request - Handling HTTP requests](resquet.md) | Read the parameters, the HTTP method, the headers and the uploaded files | HttpFoundation `Request` |
-| [DatabaseService - Handling data](dataservice.md) | Connect to a MySQL, MariaDB or SQLite database | Doctrine DBAL |
+| [DatabaseService - Handling data](dataservice.md) | Connect to a MySQL, MariaDB, PostgreSQL or SQLite database | Doctrine DBAL |
 | [Route - Generate a URL from its name](route.md) | Never hard-code a URL in the code or the templates | `path()`, `generateUrl()` |
 | [HTTP errors](http-error.md) | The 403, 404, 405 and 500 codes, and customising the error pages | `HttpException`, error templates |
 | [The debug bar and the profiler](debug-bar.md) | Analyse a request, its SQL queries and its performance | Web Debug Toolbar and Profiler |
