@@ -2,6 +2,40 @@
 
 **Overview of the Edu Framework releases**
 
+## v2.19.0 - 01/12/2026
+
+**features**
+
+- [#215](https://github.com/studoo-app/edu-framework/pull/215) PostgreSQL driver `DatabasePgsql`: `DatabaseService` now connects to PostgreSQL with `DB_TYPE=pgsql` (and with a `DATABASE_URL` `postgres://` / `postgresql://`, already translated by `ConfigCore`). Requires the PHP `pdo_pgsql` extension; the port is optional (`DB_SOCKET` empty => 5432). Queries are traced in the debug bar in dev mode, like MySQL and MariaDB. Until now `DB_TYPE=pgsql` raised `ErrorDatabaseNotExistException`
+- Profiler: PostgreSQL label for the database engine (the EXPLAIN analysis stays limited to MySQL, MariaDB and SQLite)
+
+**maintenance**
+
+- CI: PostgreSQL 17 service and `pdo_pgsql` / `pdo_mysql` extensions to run the `DatabasePgsql` integration tests (`EDU_TEST_PGSQL_*`, skipped without a server)
+- Backward compatible with v2.18: no new dependency, the MySQL, MariaDB and SQLite drivers are unchanged
+
+**documentation**
+
+- new page [Run the tests automatically with GitHub Actions (CI)](build/integration-continue.md): beginner part (unit tests workflow on SQLite, failing pull request, protection of `main`, PHP matrix, coverage, badge) and advanced part (configurable test database with the `TEST_*` variables, MariaDB, PostgreSQL, Redis and MongoDB service containers)
+- update [DatabaseService - Handling data](build/dataservice.md), [Building the CRUD](build/dataservice-select.md), [Build](build/index.md), [Features](features.md) (PostgreSQL) and [Test your application (unit tests)](build/tests-unitaires.md) (link to the CI page)
+
+## v2.18.0 - 30/11/2026
+
+**features**
+
+- [#211](https://github.com/studoo-app/edu-framework/pull/211) `make:entity`: new `date` field type (`--fields` option and interactive mode), generated as a `DateTime` object in the entity (property, constructor parameter, getter and setter) and hydrated with `new DateTime(...)` in the repository. The `use DateTime;` import is only added when the entity has a date field
+- [#213](https://github.com/studoo-app/edu-framework/pull/213) Profiler, **Code** tab: horizontal zoom of the flamegraph (Flamegraph, Chronologique and Comparer modes) with the **−** / **+** buttons or Ctrl/⌘ + mouse wheel (touchpad pinch), centred on the cursor. The widened graph scrolls horizontally (scrollbar always visible, time axis kept in sync) and the name of the rectangles that overflow on the left stays displayed; clicking a function or **Réinitialiser le zoom** (Reset zoom) fits it back to the screen width
+
+**maintenance**
+
+- [#210](https://github.com/studoo-app/edu-framework/pull/210) `MongoService`, `MongoCollector`, `MongoCommandSubscriber` and `check:config`: Codacy and DeepSource alerts fixed (conditions, multi-line arrays, error messages as constants)
+- `composer.lock`: dependencies on stable versions instead of development branches (`vlucas/phpdotenv` v5.8.0, `nette/utils` v4.1.6, `psr/log` 3.0.2, `phpstan/phpdoc-parser` 2.4.1, `graham-campbell/result-type` v1.2.0) and PHPUnit 13.4.7
+- Backward compatible with v2.17: no new dependency, the existing `make:entity` field types are generated unchanged
+
+**documentation**
+
+- update [The bin/edu command](installation/command-edu.md) (`date` type of `make:entity`) and [The debug bar and the profiler](build/debug-bar.md) (horizontal zoom of the flamegraph)
+
 ## v2.17.0 - 28/11/2026
 
 **features**

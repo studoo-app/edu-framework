@@ -2,6 +2,40 @@
 
 **Présentation des versions du framework Edu Framework**
 
+## v2.19.0 - 01/12/2026
+
+**features**
+
+- [#215](https://github.com/studoo-app/edu-framework/pull/215) Driver PostgreSQL `DatabasePgsql` : `DatabaseService` se connecte désormais à PostgreSQL avec `DB_TYPE=pgsql` (et avec une `DATABASE_URL` `postgres://` / `postgresql://`, déjà traduite par `ConfigCore`). Nécessite l'extension PHP `pdo_pgsql` ; le port est facultatif (`DB_SOCKET` vide => 5432). Les requêtes sont tracées dans la barre de debug en mode dev, comme pour MySQL et MariaDB. Jusqu'ici `DB_TYPE=pgsql` levait `ErrorDatabaseNotExistException`
+- Profiler : libellé PostgreSQL pour le moteur de base de données (l'analyse EXPLAIN reste limitée à MySQL, MariaDB et SQLite)
+
+**maintenance**
+
+- CI : service PostgreSQL 17 et extensions `pdo_pgsql` / `pdo_mysql` pour exécuter les tests d'intégration de `DatabasePgsql` (`EDU_TEST_PGSQL_*`, ignorés sans serveur)
+- Rétro-compatible avec la v2.18 : aucune nouvelle dépendance, les drivers MySQL, MariaDB et SQLite sont inchangés
+
+**documentation**
+
+- nouvelle page [Lancer les tests automatiquement avec GitHub Actions (CI)](build/integration-continue.md) : partie débutant (workflow des tests unitaires sur SQLite, pull request en échec, protection de `main`, matrice PHP, couverture, badge) et partie avancée (base de test configurable avec les variables `TEST_*`, conteneurs de service MariaDB, PostgreSQL, Redis et MongoDB)
+- mise à jour de [DatabaseService - La gestion des données](build/dataservice.md), [Construire le CRUD](build/dataservice-select.md), [Construire](build/index.md), [Les fonctionnalités](features.md) (PostgreSQL) et [Tester son application (tests unitaires)](build/tests-unitaires.md) (lien vers la page CI)
+
+## v2.18.0 - 30/11/2026
+
+**features**
+
+- [#211](https://github.com/studoo-app/edu-framework/pull/211) `make:entity` : nouveau type de champ `date` (option `--fields` et mode interactif), généré en objet `DateTime` dans l'entité (propriété, paramètre du constructeur, getter et setter) et hydraté avec `new DateTime(...)` dans le repository. L'import `use DateTime;` n'est ajouté que si l'entité possède un champ date
+- [#213](https://github.com/studoo-app/edu-framework/pull/213) Profiler, onglet **Code** : zoom horizontal du flamegraph (modes Flamegraph, Chronologique et Comparer) avec les boutons **−** / **+** ou Ctrl/⌘ + molette (pincement du pavé tactile), centré sur le curseur. Le graphe élargi défile horizontalement (barre de défilement toujours visible, axe du temps synchronisé) et le nom des rectangles qui débordent à gauche reste affiché ; un clic sur une fonction ou **Réinitialiser le zoom** revient à la largeur de l'écran
+
+**maintenance**
+
+- [#210](https://github.com/studoo-app/edu-framework/pull/210) `MongoService`, `MongoCollector`, `MongoCommandSubscriber` et `check:config` : corrections des alertes Codacy et DeepSource (conditions, tableaux sur plusieurs lignes, messages d'erreur en constantes)
+- `composer.lock` : dépendances en versions stables au lieu de branches de développement (`vlucas/phpdotenv` v5.8.0, `nette/utils` v4.1.6, `psr/log` 3.0.2, `phpstan/phpdoc-parser` 2.4.1, `graham-campbell/result-type` v1.2.0) et PHPUnit 13.4.7
+- Rétro-compatible avec la v2.17 : aucune nouvelle dépendance, les types de champs existants de `make:entity` sont générés à l'identique
+
+**documentation**
+
+- mise à jour de [La commande bin/edu](installation/command-edu.md) (type `date` de `make:entity`) et [La barre de debug et le profiler](build/debug-bar.md) (zoom horizontal du flamegraph)
+
 ## v2.17.0 - 28/11/2026
 
 **features**

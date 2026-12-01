@@ -362,9 +362,19 @@
         .flame-crumbs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; font-size: 12px; color: #999; }
         .flame-crumbs button { font-family: monospace; font-size: 12px; color: #0b62a3; text-decoration: underline; background: none; border: 0; padding: 0; cursor: pointer; }
         .flame-crumbs b { font-family: monospace; color: #222; }
-        .flame-axis { position: relative; height: 18px; font-size: 11px; color: #888; border: 1px solid #ddd; border-bottom: 0; background: #fafafa; }
+        .flame-axis { position: relative; box-sizing: border-box; height: 18px; font-size: 11px; color: #888; border: 1px solid #ddd; border-bottom: 0; background: #fafafa; }
         .flame-axis span { position: absolute; top: 2px; padding-left: 3px; border-left: 1px solid #ccc; white-space: nowrap; }
-        .flame-chart { position: relative; overflow: hidden; background: #fff; border: 1px solid #ddd; }
+        .flame-chart { position: relative; overflow: hidden; background: #fff; border: 1px solid #ddd; box-sizing: border-box; }
+        /* Zoom horizontal : le graphe s'élargit et défile dans ce conteneur */
+        .flame-scroll { overflow-x: auto; overflow-y: hidden; }
+        /* Barre de défilement toujours visible (macOS la masque par défaut) */
+        .flame-scroll::-webkit-scrollbar { height: 10px; }
+        .flame-scroll::-webkit-scrollbar-track { background: #eee; }
+        .flame-scroll::-webkit-scrollbar-thumb { background: #aaa; border-radius: 5px; }
+        .flame-scroll::-webkit-scrollbar-thumb:hover { background: #888; }
+        .flame-scale { display: inline-flex; align-items: center; gap: 4px; }
+        .flame-scale .btn { min-width: 30px; }
+        .flame-scale output { min-width: 42px; text-align: center; font-size: 13px; color: #555; font-variant-numeric: tabular-nums; }
         .flame-node {
             position: absolute; height: 18px; margin: 0; padding: 0 4px; box-sizing: border-box;
             border: 0; border-right: 1px solid #fff; border-bottom: 1px solid #fff; border-radius: 0;
@@ -604,15 +614,22 @@
                         </label>
                         <input type="search" id="flameSearch" placeholder="Rechercher une fonction" aria-label="Rechercher une fonction dans le flamegraph">
                         <span class="flame-match" id="flameMatch"></span>
+                        <span class="flame-scale" role="group" aria-label="Zoom horizontal du flamegraph">
+                            <button type="button" class="btn" id="flameScaleOut" aria-label="D&eacute;zoomer horizontalement" title="D&eacute;zoomer (Ctrl/&#8984; + molette)">&minus;</button>
+                            <output id="flameScaleValue" aria-live="polite">&times;1</output>
+                            <button type="button" class="btn" id="flameScaleIn" aria-label="Zoomer horizontalement" title="Zoomer (Ctrl/&#8984; + molette)">+</button>
+                        </span>
                         <button type="button" class="btn" id="flameReset">R&eacute;initialiser le zoom</button>
                     </div>
                     <div class="sql-meta" id="flameMeta"></div>
                     <nav class="flame-crumbs" id="flameCrumbs" aria-label="Chemin d'appels du zoom"></nav>
-                    <div class="flame-axis hidden" id="flameAxis"></div>
-                    <div class="flame-chart" id="flameChart"></div>
+                    <div class="flame-scroll" id="flameScroll">
+                        <div class="flame-axis hidden" id="flameAxis"></div>
+                        <div class="flame-chart" id="flameChart"></div>
+                    </div>
                     <p class="empty-state hidden" id="flameEmpty"></p>
                     <div class="flame-legend" id="flameLegend"></div>
-                    <p class="code-note">Chaque rectangle est une fonction : sa <b>largeur</b> est son temps inclusif, la ligne du dessous contient les fonctions qu'elle appelle. Un clic zoome sur la fonction, &Eacute;chap revient au niveau pr&eacute;c&eacute;dent.</p>
+                    <p class="code-note">Chaque rectangle est une fonction : sa <b>largeur</b> est son temps inclusif, la ligne du dessous contient les fonctions qu'elle appelle. Un clic zoome sur la fonction, &Eacute;chap revient au niveau pr&eacute;c&eacute;dent. Les boutons &minus; / + (ou Ctrl/&#8984; + molette) &eacute;largissent le graphe, qui d&eacute;file alors horizontalement.</p>
                     <table class="profiler-table hidden" id="flameDetail"><tbody id="flameDetailBody"></tbody></table>
                     <div class="flame-tooltip hidden" id="flameTooltip" role="tooltip"></div>
                 </div>
@@ -666,7 +683,7 @@
             var codeLoaded = '';
             var codeLog = null;
             var flameCache = {};
-            var flame = { data: null, zoom: null, nodes: [], maxDelta: 0, compareFor: '', compareOptions: null };
+            var flame = { data: null, zoom: null, scaleX: 1, nodes: [], labels: [], maxDelta: 0, compareFor: '', compareOptions: null };
             var FLAME_ROW = 18;
             var logsStatus = '';
             var searchFilters = { limit: 20 };
@@ -1213,7 +1230,7 @@
             }
 
             function engineLabel(data) {
-                var names = { mysql: 'MySQL', mariadb: 'MariaDB', sqlite: 'SQLite' };
+                var names = { mysql: 'MySQL', mariadb: 'MariaDB', pgsql: 'PostgreSQL', sqlite: 'SQLite' };
                 if (!data.driver) { return ''; }
                 var version = (data.server_version || '').replace(/-MariaDB.*$/i, '');
                 return (names[data.driver] || data.driver) + (version ? ' ' + version : '');
@@ -1961,6 +1978,8 @@
                 annotateFlame(data.tree, null, 0);
                 flame.maxDelta = Math.max(flame.maxDelta, 0.01);
                 flame.zoom = data.tree;
+                flame.scaleX = 1;
+                $('flameScroll').scrollLeft = 0;
                 renderFlameMeta();
                 renderFlameLegend();
                 renderFlame();
@@ -2024,11 +2043,20 @@
             function renderFlame() {
                 var chart = $('flameChart');
                 var zoom = flame.zoom;
-                var width = chart.clientWidth || 800;
+                // Largeur visible (sans les bordures), multipliée par le zoom horizontal
+                var viewport = Math.max(($('flameScroll').clientWidth || 800) - 2, 100);
+                flame.scaleX = Math.min(Math.max(flame.scaleX, 1), flameMaxScale(viewport));
+                var width = Math.round(viewport * flame.scaleX);
+                chart.style.width = (width + 2) + 'px';
+                $('flameAxis').style.width = (width + 2) + 'px';
+                $('flameScaleValue').textContent = '×' + prettyNumber(flame.scaleX, (flame.scaleX < 10 && Math.round(flame.scaleX * 10) % 10 !== 0) ? 1 : 0);
+                $('flameScaleOut').disabled = flame.scaleX <= 1;
+                $('flameScaleIn').disabled = flame.scaleX >= flameMaxScale(viewport);
                 var scale = width / Math.max(zoom.value, 1);
                 var depthMax = zoom._depth;
                 chart.innerHTML = '';
                 flame.nodes = [];
+                flame.labels = [];
 
                 function draw(node, x, w, ancestor) {
                     var button = el('button', 'flame-node' + (ancestor ? ' ancestor' : ''));
@@ -2037,7 +2065,10 @@
                     button.style.width = Math.max(w, 1) + 'px';
                     button.style.top = (node._depth * FLAME_ROW) + 'px';
                     button.style.background = flameColor(node);
-                    if (w > 30) { button.textContent = node.name; }
+                    if (w > 30) {
+                        button.textContent = node.name;
+                        flame.labels.push({ button: button, x: x, w: w });
+                    }
                     button.setAttribute('aria-label', node.name + ' — ' + flameMs(node.ms) + ' (' + prettyNumber(node.pct, 1) + ' %)');
                     button.setAttribute('data-i', String(flame.nodes.length));
                     // Les rectangles étroits ne sont pas atteignables au clavier (trop nombreux)
@@ -2057,6 +2088,7 @@
                     node.children.forEach(walk);
                 })(zoom);
                 chart.style.height = ((depthMax + 1) * FLAME_ROW) + 'px';
+                stickFlameLabels();
 
                 renderFlameAxis(width);
                 renderFlameCrumbs();
@@ -2071,7 +2103,7 @@
                 axis.innerHTML = '';
                 if (codeMode !== 'time') { return; }
                 var period = flame.data.summary.period_ms;
-                var ticks = Math.max(2, Math.min(10, Math.floor(width / 110)));
+                var ticks = Math.max(2, Math.min(400, Math.floor(width / 110)));
                 for (var i = 0; i < ticks; i++) {
                     var samples = flame.zoom.start + flame.zoom.value * i / ticks;
                     var tick = el('span', null, prettyNumber(samples * period, 1) + ' ms');
@@ -2098,8 +2130,38 @@
                 });
             }
 
+            // Graphe défilé horizontalement : le nom des rectangles qui débordent à gauche
+            // reste visible au bord gauche du conteneur
+            function stickFlameLabels() {
+                var left = $('flameScroll').scrollLeft;
+                flame.labels.forEach(function(label) {
+                    var shift = Math.max(0, Math.min(left - label.x, label.w - 40));
+                    label.button.style.paddingLeft = (4 + shift) + 'px';
+                });
+            }
+
+            // Zoom horizontal maximal : un échantillon occupe au plus 200 px
+            function flameMaxScale(viewport) {
+                return Math.max(1, Math.max(flame.zoom.value, 1) * 200 / viewport);
+            }
+
+            // Change le zoom horizontal en gardant fixe le point du graphe situé à `anchor` px
+            // du bord gauche du conteneur (centre par défaut)
+            function scaleFlame(factor, anchor) {
+                var scroll = $('flameScroll');
+                if (anchor === undefined) { anchor = scroll.clientWidth / 2; }
+                var before = $('flameChart').offsetWidth;
+                var ratio = (scroll.scrollLeft + anchor) / Math.max(before, 1);
+                flame.scaleX *= factor;
+                hideFlameTooltip();
+                renderFlame();
+                scroll.scrollLeft = ratio * $('flameChart').offsetWidth - anchor;
+            }
+
             function zoomFlame(node) {
                 flame.zoom = node;
+                flame.scaleX = 1;
+                $('flameScroll').scrollLeft = 0;
                 hideFlameTooltip();
                 renderFlame();
             }
@@ -2353,6 +2415,25 @@
                 if (!$('flameTooltip').classList.contains('hidden')) { moveFlameTooltip(event); }
             });
             $('flameChart').addEventListener('mouseleave', hideFlameTooltip);
+
+            $('flameScaleIn').addEventListener('click', function() { if (flame.data !== null) { scaleFlame(2); } });
+            $('flameScaleOut').addEventListener('click', function() { if (flame.data !== null) { scaleFlame(0.5); } });
+            // Ctrl/⌘ + molette (ou pincement du trackpad) : zoom horizontal centré sur le curseur ;
+            // la molette seule garde le défilement vertical de la page, Maj + molette défile horizontalement
+            $('flameScroll').addEventListener('wheel', function(event) {
+                if (!(event.ctrlKey || event.metaKey) || flame.data === null) { return; }
+                event.preventDefault();
+                var rect = this.getBoundingClientRect();
+                scaleFlame(Math.pow(1.0015, -event.deltaY), event.clientX - rect.left);
+            }, { passive: false });
+            var flameScrollFrame = null;
+            $('flameScroll').addEventListener('scroll', function() {
+                if (flameScrollFrame !== null) { return; }
+                flameScrollFrame = requestAnimationFrame(function() {
+                    flameScrollFrame = null;
+                    stickFlameLabels();
+                });
+            });
 
             $('flameReset').addEventListener('click', function() {
                 if (flame.data !== null) { zoomFlame(flame.data.tree); }

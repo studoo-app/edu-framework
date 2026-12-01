@@ -110,7 +110,7 @@ Pour aller plus loin : [Construire une page](build/controller-edu.md) et [Constr
 
 | Fonctionnalité | Ce que l'on apprend | Dans Symfony |
 |----------------|---------------------|--------------|
-| **`DatabaseService`** (MySQL, MariaDB, SQLite) | Se connecter à une base avec PDO, changer de base par la configuration (`DB_TYPE`) | Doctrine DBAL |
+| **`DatabaseService`** (MySQL, MariaDB, PostgreSQL, SQLite) | Se connecter à une base avec PDO, changer de base par la configuration (`DB_TYPE`) | Doctrine DBAL |
 | **Entités et repositories** | Représenter une table par une classe, isoler les requêtes SQL dans un repository | Doctrine ORM : `Entity` et `Repository` |
 | **Le CRUD** | Créer, lire, modifier et supprimer des données, de la base jusqu'au formulaire | `make:crud` |
 | **Le pattern PRG** (*Post/Redirect/Get*) | Rediriger après un formulaire pour éviter le double envoi | Même pattern (`redirectToRoute()`) |

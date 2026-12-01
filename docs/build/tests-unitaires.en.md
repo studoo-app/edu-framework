@@ -575,3 +575,8 @@ Explanations:
     **Test Driven Development** consists in writing the test **before** the code: you write a test that fails (red),
     then the minimum code to make it pass (green), then you improve the code without breaking the test (refactor).
     Try it with the postal code rule from the previous exercise!
+
+!!! tip "Going further: run the tests on every push"
+
+    With continuous integration, GitHub runs your tests automatically on every `git push` and on every pull request:
+    see [Run the tests automatically (GitHub Actions CI)](integration-continue.md).
