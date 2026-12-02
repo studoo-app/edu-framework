@@ -8,6 +8,8 @@ require __DIR__ . '/../vendor/autoload.php';
 // Driver de profilage factice partagé par les tests du profiler de code
 require_once __DIR__ . '/Core/Profiler/FakeProfilerDriver.php';
 require_once __DIR__ . '/Core/Logs/SessionUserFixture.php';
+// Base des tests de la page Environnement (/_debug/env) : variables et sondes factices
+require_once __DIR__ . '/Core/Environment/EnvironmentTestCase.php';
 
 // Controllers de test des routes déclarées par attributs (#[Route]) : namespaces AttributeRoutes\
 // et InvalidAttributeRoutes\ dans tests/Fixtures/

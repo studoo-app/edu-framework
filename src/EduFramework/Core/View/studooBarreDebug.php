@@ -69,6 +69,7 @@ class studooBarreDebug
 #edu-tb .edu-tb-mongo.error b { color: #f0b158; }
 #edu-tb .edu-tb-env { background: #4f805d; color: #fff; padding: 1px 6px; border-radius: 3px; font-weight: bold; text-transform: uppercase; font-size: 11px; }
 #edu-tb .edu-tb-env.prod { background: #b0413e; }
+#edu-tb .edu-tb-env-block > a { padding: 0; }
 #edu-tb .edu-tb-ico { font-size: 18px; vertical-align: -1px; margin-right: 5px; }
 #edu-tb .edu-tb-panel {
     display: none; position: absolute; bottom: 36px; left: 0; min-width: 260px; max-width: 480px;
@@ -287,8 +288,11 @@ HTML;
         ];
 
         $right = [
+            // Le badge ouvre la page Environnement ; le bloc reste un <div> car son panneau
+            // contient déjà des liens (DbGate, Mailpit...) qui ne peuvent pas être imbriqués dans un <a>
             $this->block(
-                '<span class="edu-tb-env' . ($envName === 'dev' ? '' : ' prod') . '">' . $this->escape($envName) . '</span>',
+                '<a href="/_debug/env" target="_blank" rel="noopener" title="Page Environnement : stacks, versions et variables">'
+                    . '<span class="edu-tb-env' . ($envName === 'dev' ? '' : ' prod') . '">' . $this->escape($envName) . '</span></a>',
                 'Environnement',
                 array_merge(
                     ['APP_ENV' => $envName],
@@ -296,8 +300,13 @@ HTML;
                     $this->databaseDetails(),
                     $this->cacheDetails(),
                     $this->mongoDetails(),
-                    $this->devServicesDetails()
-                )
+                    $this->devServicesDetails(),
+                    [
+                        '---- stacks, versions, .env ----' => '--------',
+                        'Page Environnement' => ['text' => '/_debug/env', 'href' => '/_debug/env'],
+                    ]
+                ),
+                'edu-tb-env-block'
             ),
             $this->block(
                 '<img src="' . $logo . '" alt="">' . $this->escape((string) ConfigCore::getConfig('version')),

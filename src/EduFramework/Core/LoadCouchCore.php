@@ -15,6 +15,7 @@ use PDO;
 use Studoo\EduFramework\Core\Cache\CacheCollector;
 use Studoo\EduFramework\Core\ConfigCore;
 use Studoo\EduFramework\Core\Controller\Debug\DebugCodeProfileController;
+use Studoo\EduFramework\Core\Controller\Debug\DebugEnvController;
 use Studoo\EduFramework\Core\Controller\Debug\DebugLogsController;
 use Studoo\EduFramework\Core\Controller\Debug\DebugSqlExplainController;
 use Studoo\EduFramework\Core\Controller\Debug\DebugSqlLogsController;
@@ -89,9 +90,16 @@ class LoadCouchCore
             // Chargement des routes : fichier app/Config/routes.yaml puis attributs #[Route] des controllers
             $route->loadRoutes();
 
+            $isDev = ConfigCore::existEnv('APP_ENV') === true && ConfigCore::getEnv('APP_ENV') === 'dev';
+
+            // Page Environnement de la barre de debug (uniquement en mode dev) : stacks, versions
+            // et variables d'environnement, sans la base des logs
+            if ($isDev === true) {
+                $route->addRoute('GET', '/_debug/env', DebugEnvController::class);
+            }
+
             // Route interne de la barre de debug (uniquement en mode dev)
-            if (ConfigCore::existEnv('APP_ENV') === true && ConfigCore::getEnv('APP_ENV') === 'dev'
-                && in_array('sqlite', PDO::getAvailableDrivers(), true)) {
+            if ($isDev === true && in_array('sqlite', PDO::getAvailableDrivers(), true) === true) {
                 $route->addRoute('GET', '/_debug/profiler', ProfilerController::class);
                 $route->addRoute('GET', '/edu-logs', DebugLogsController::class);
                 $route->addRoute('GET', '/edu-sql-logs', DebugSqlLogsController::class);
