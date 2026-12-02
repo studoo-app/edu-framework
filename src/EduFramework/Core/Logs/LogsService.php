@@ -315,6 +315,8 @@ class LogsService
         $stmt->bindValue(':id', $sqlId, PDO::PARAM_INT);
         $stmt->execute();
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        // Libère le curseur : voir getCodeProfile()
+        $stmt->closeCursor();
         if ($row === false) {
             return null;
         }
@@ -398,6 +400,12 @@ class LogsService
         $stmt->bindValue(':request_id', $tokenId, PDO::PARAM_INT);
         $stmt->execute();
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        // Libère le curseur dès la ligne lue : tant qu'il reste ouvert, SQLite garde
+        // un verrou de lecture sur la base et bloque toute écriture d'une autre
+        // connexion. La libération à la destruction de $stmt ne suffit pas : une
+        // exception levée plus loin (profil corrompu, voir uncompress()) peut
+        // garder ce contexte en mémoire, par exemple avec Xdebug en mode develop
+        $stmt->closeCursor();
         if ($row === false) {
             return null;
         }
