@@ -2,6 +2,26 @@
 
 **Présentation des versions du framework Edu Framework**
 
+## v2.20.0 - 02/12/2026
+
+**features**
+
+- [#220](https://github.com/studoo-app/edu-framework/pull/220) Page **Environnement** de la barre de debug (`/_debug/env`, mode dev uniquement) : schéma des stacks techniques et de leurs relations (navigateur, serveur web FrankenPHP / Caddy ou serveur PHP intégré, application PHP, base de données, cache, MongoDB, mail SMTP, base des logs) avec le protocole et le port de chaque connexion, l'état de chaque service (joignable, injoignable, non utilisé) et ses outils d'administration (phpMyAdmin, DbGate, Redis Insight, Mongo Express, Mailpit, profiler)
+- Page Environnement : version de chaque stack lue sur le serveur lui-même (MariaDB / MySQL / PostgreSQL / SQLite, Redis, MongoDB, Mailpit, FrankenPHP et Caddy), extensions PHP et paquets Composer installés
+- Page Environnement : variables d'environnement regroupées comme dans le `.env`, avec la description du `.env.example`, la valeur lue par l'application et sa source (environnement du processus / Docker > `.env.local` > `.env`, ou déduite de `DATABASE_URL` / `REDIS_URL`) ; les valeurs remplacées sont barrées. Les secrets (mots de passe, clés, jetons, mot de passe d'une URL) ne sont jamais affichés
+- Barre de debug : le badge de l'environnement (`DEV`) ouvre la page Environnement ; nouvelle entrée **Environnement** dans la barre latérale du profiler
+
+**maintenance**
+
+- La barre de debug n'est plus injectée sur les routes `/_debug/*` (jusqu'ici seul `/_debug/profiler` était exclu)
+- La route `/_debug/env` est enregistrée en mode dev même sans l'extension `pdo_sqlite`
+- [#218](https://github.com/studoo-app/edu-framework/pull/218) En-tête de `DatabasePgsql` en docblock (alerte Codacy)
+- Rétro-compatible avec la v2.19 : aucune nouvelle dépendance
+
+**documentation**
+
+- mise à jour de [La barre de debug et le profiler](build/debug-bar.md) : nouvelle section [La page Environnement](build/debug-bar.md#la-page-environnement)
+
 ## v2.19.0 - 01/12/2026
 
 **features**
