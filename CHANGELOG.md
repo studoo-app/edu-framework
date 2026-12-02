@@ -2,6 +2,26 @@
 
 **Overview of the Edu Framework releases**
 
+## v2.20.0 - 02/12/2026
+
+**features**
+
+- [#220](https://github.com/studoo-app/edu-framework/pull/220) **Environment** page of the debug bar (`/_debug/env`, dev mode only): diagram of the technical stacks and their relations (browser, FrankenPHP / Caddy web server or PHP built-in server, PHP application, database, cache, MongoDB, SMTP mail, logs database) with the protocol and port of each connection, the state of each service (reachable, unreachable, unused) and its administration tools (phpMyAdmin, DbGate, Redis Insight, Mongo Express, Mailpit, profiler)
+- Environment page: version of each stack read from the server itself (MariaDB / MySQL / PostgreSQL / SQLite, Redis, MongoDB, Mailpit, FrankenPHP and Caddy), installed PHP extensions and Composer packages
+- Environment page: environment variables grouped as in the `.env`, with the `.env.example` description, the value read by the application and its source (process environment / Docker > `.env.local` > `.env`, or derived from `DATABASE_URL` / `REDIS_URL`); overridden values are struck through. Secrets (passwords, keys, tokens, password of a URL) are never displayed
+- Debug bar: the environment badge (`DEV`) opens the Environment page; new **Environnement** entry in the profiler sidebar
+
+**maintenance**
+
+- The debug bar is no longer injected on the `/_debug/*` routes (until now only `/_debug/profiler` was excluded)
+- The `/_debug/env` route is registered in dev mode even without the `pdo_sqlite` extension
+- [#218](https://github.com/studoo-app/edu-framework/pull/218) `DatabasePgsql` header as a docblock (Codacy alert)
+- Backward compatible with v2.19: no new dependency
+
+**documentation**
+
+- update [The debug bar and the profiler](docs/build/debug-bar.md): new section [The Environment page](docs/build/debug-bar.md#the-environment-page)
+
 ## v2.19.0 - 01/12/2026
 
 **features**
