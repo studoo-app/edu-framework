@@ -2,6 +2,23 @@
 
 **Overview of the Edu Framework releases**
 
+## v2.20.1 - 03/12/2026
+
+**bug Fixes**
+
+- [#223](https://github.com/studoo-app/edu-framework/pull/223) Debug bar: `TwigCore::render()` no longer adds the debug bar to what it renders. In dev mode every Twig rendering got the bar, including the body of an e-mail (CSS, JavaScript and profiler links: the test e-mail went from 1.7 KB to 32 KB), and each `render()` call of a request added its own bar. The bar is now added once per request by the kernel (`LoadCouchCore`), just before the `</body>` of the response sent to the browser (new `studooBarreDebug::inject()` method), and its measures (time, memory, SQL) cover all the work of the controller. A response without `</body>` no longer gets a bar
+- [#222](https://github.com/studoo-app/edu-framework/pull/222) Profiler: `LogsService::getCodeProfile()` and `LogsService::getSqlQuery()` release the SQLite cursor once the row is read. With Xdebug in `develop` mode, opening a corrupted profile kept a read lock on the logs database, and the following writes failed with `database is locked`
+
+**maintenance**
+
+- Tests: new `TwigCoreTest` and tests of `studooBarreDebug::inject()`; `CodeProfileLoggerTest` no longer fails locally with `database is locked`
+- Backward compatible with v2.20: no new dependency
+
+**documentation**
+
+- new [Send e-mails with Mailpit](build/mail-mailpit.md): the SMTP protocol (path of an e-mail, SMTP dialogue, ports) and the place of Mailpit, a `MailService` based on Symfony Mailer, sending in text, HTML and HTML with the Twig view layer, contact form, reading e-mails in Mailpit, attachment, common errors and production, with Mermaid diagrams and screenshots
+- update [The debug bar and the profiler](build/debug-bar.md): the bar is added to the page sent to the browser, never to a Twig rendering such as an e-mail body
+
 ## v2.20.0 - 02/12/2026
 
 **features**

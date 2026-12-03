@@ -9,10 +9,10 @@
 name: 'EduFramework'
 
 # La version du framework
-version: 'v2.20.0'
+version: 'v2.20.1'
 
 # La date de livraison de la version
-date_version: '2026-12-02'
+date_version: '2026-12-03'
 
 # La version minimale de PHP requise
 php_version: '8.4'
