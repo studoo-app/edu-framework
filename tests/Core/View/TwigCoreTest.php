@@ -18,6 +18,9 @@ class TwigCoreTest extends TestCase
      */
     private ?string $appEnvBackup = null;
 
+    /**
+     * Charge les templates de test et sauvegarde APP_ENV avant chaque test
+     */
     protected function setUp(): void
     {
         new ConfigCore([
@@ -28,6 +31,9 @@ class TwigCoreTest extends TestCase
         $this->appEnvBackup = $_ENV['APP_ENV'] ?? null;
     }
 
+    /**
+     * Restaure APP_ENV après chaque test
+     */
     protected function tearDown(): void
     {
         if ($this->appEnvBackup === null) {
