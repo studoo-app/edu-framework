@@ -202,7 +202,7 @@ MAILER_DSN="smtp://localhost:1025"
 
     The framework provides the test server, not the sending itself: use an email library such as [Symfony Mailer](https://symfony.com/doc/current/mailer.html){:target="_blank"}, configured with the `MAILER_DSN` variable.
 
-To go further: [Starting the services](installation/start-services.md).
+To go further: [Sending e-mails with Mailpit](build/mail-mailpit.md) and [Starting the services](installation/start-services.md).
 
 ## Environment and DevOps
 

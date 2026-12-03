@@ -20,6 +20,7 @@
     * [Build a CLI command](build/new-command-edu.md)
     * [Cache data with Redis](build/cache-redis.md)
     * [Store documents with MongoDB](build/mongodb.md)
+    * [Send e-mails with Mailpit](build/mail-mailpit.md)
     * [Test your application (unit tests)](build/tests-unitaires.md)
     * [Run the tests automatically (GitHub Actions CI)](build/integration-continue.md)
     * [Request - Handling HTTP requests](build/resquet.md)

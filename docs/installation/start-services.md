@@ -108,6 +108,8 @@ Les services sont prêts à être utilisés. Vous pouvez maintenant démarrer vo
     MAILER_DSN="smtp://localhost:1025"
     ```
 
+    Pour envoyer un mail depuis l'application, suivez [Envoyer des e-mails avec Mailpit](../build/mail-mailpit.md).
+
 !!! info "dbgate : le client de base de données"
 
     Le service [dbgate](https://dbgate.org){:target="_blank"} remplace avantageusement un client SQL installé sur votre poste.
