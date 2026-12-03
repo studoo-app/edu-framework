@@ -106,29 +106,23 @@ Rather than writing the sending code in every controller, we group it in a **ser
 namespace Service;
 
 use Studoo\EduFramework\Core\ConfigCore;
+use Studoo\EduFramework\Core\View\TwigCore;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mailer\Transport;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
-use Twig\Environment;
 use Twig\Error\Error;
-use Twig\Loader\FilesystemLoader;
 
 class MailService
 {
     private Mailer $mailer;
-    private Environment $twig;
 
     public function __construct()
     {
         // The SMTP server is read from the MAILER_DSN variable of the .env file
         $transport = Transport::fromDsn(ConfigCore::getEnv('MAILER_DSN'));
         $this->mailer = new Mailer($transport);
-
-        // A Twig environment dedicated to e-mails: TwigCore adds the debug bar
-        // to everything it renders in development, it would end up in the e-mail
-        $this->twig = new Environment(new FilesystemLoader(ConfigCore::getConfig('twig_path')));
     }
 
     /**
@@ -144,7 +138,8 @@ class MailService
      */
     public function send(string $to, string $subject, string $template, array $context = [], ?string $attachment = null): void
     {
-        $html = $this->twig->render($template, $context);
+        // The e-mail body is rendered by Twig, like a page
+        $html = TwigCore::getEnvironment()->render($template, $context);
 
         $email = (new Email())
             ->from(new Address('no-reply@edu-framework.local', 'Edu Framework'))
@@ -189,9 +184,18 @@ The application tree after steps 1 to 3:
 │           └── contact.html.twig
 ```
 
-!!! danger "Do not use TwigCore for the e-mail body"
+!!! info "What about the debug bar?"
 
-    In development (`APP_ENV=dev`), `TwigCore::getEnvironment()->render()` adds the **debug bar** to everything it renders. Used for an e-mail, it inserts the bar (its CSS, its JavaScript, its links to the profiler): the e-mail grows from 2 KB to more than 30 KB and shows internal information about the application. This is why `MailService` creates its own Twig environment, which reads the templates of the same `app/Template` folder.
+    `TwigCore::getEnvironment()->render()` returns the Twig result, without the debug bar: the framework adds it to the **page** sent to the browser, not to renderings. The e-mail therefore does not contain it, even in development.
+
+!!! warning "Project in version v2.20 or earlier"
+
+    Up to v2.20, `render()` added the debug bar to everything it rendered in development (`APP_ENV=dev`): it ended up in the e-mail (its CSS, its JavaScript, its links to the profiler), which grew from 2 KB to more than 30 KB. Update the framework, or render the e-mail body with a dedicated Twig environment:
+
+    ```php
+    $twig = new \Twig\Environment(new \Twig\Loader\FilesystemLoader(ConfigCore::getConfig('twig_path')));
+    $html = $twig->render($template, $context);
+    ```
 
 ## Step 2: the e-mail template
 

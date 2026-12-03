@@ -463,4 +463,57 @@ class StudooBarreDebugTest extends TestCase
 
         $this->assertStringNotContainsString('Mongo Express', (new studooBarreDebug())->generateBarDebug());
     }
+
+    /**
+     * En mode dev, la barre est ajoutée à la page juste avant la balise </body>.
+     */
+    public function testInjectAddsTheToolbarBeforeTheClosingBodyTag(): void
+    {
+        $this->setEnv(['APP_ENV' => 'dev']);
+        ConfigCore::setRequest(new Request('/contact', 'GET'));
+
+        $html = studooBarreDebug::inject('<html><body><h1>Contact</h1></body></html>');
+
+        $this->assertStringStartsWith('<html><body><h1>Contact</h1><style>', $html);
+        $this->assertStringContainsString('id="edu-tb"', $html);
+        $this->assertStringEndsWith('</body></html>', $html);
+        $this->assertSame(1, substr_count($html, 'id="edu-tb"'));
+    }
+
+    /**
+     * Une réponse qui n'est pas une page HTML (JSON d'une API, texte) n'est pas modifiée.
+     */
+    public function testInjectLeavesAResponseWithoutBodyTagUnchanged(): void
+    {
+        $this->setEnv(['APP_ENV' => 'dev']);
+        ConfigCore::setRequest(new Request('/api/villes', 'GET'));
+
+        $this->assertSame('{"nom":"Paris"}', studooBarreDebug::inject('{"nom":"Paris"}'));
+    }
+
+    /**
+     * Hors du mode dev, la page n'est pas modifiée.
+     */
+    public function testInjectDoesNothingOutsideDevMode(): void
+    {
+        $this->setEnv(['APP_ENV' => 'prod']);
+        ConfigCore::setRequest(new Request('/contact', 'GET'));
+
+        $page = '<html><body><h1>Contact</h1></body></html>';
+
+        $this->assertSame($page, studooBarreDebug::inject($page));
+    }
+
+    /**
+     * Les pages de la barre elle-même (/_debug/...) n'affichent pas la barre.
+     */
+    public function testInjectDoesNothingOnTheDebugPages(): void
+    {
+        $this->setEnv(['APP_ENV' => 'dev']);
+        ConfigCore::setRequest(new Request('/_debug/env', 'GET'));
+
+        $page = '<html><body><h1>Environnement</h1></body></html>';
+
+        $this->assertSame($page, studooBarreDebug::inject($page));
+    }
 }

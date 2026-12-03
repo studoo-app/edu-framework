@@ -75,31 +75,17 @@ class TwigCore
     }
 
     /**
-     * Permet de générer une page HTML
+     * Permet de générer une page HTML, le corps d'un e-mail ou tout autre contenu à partir d'un template.
+     * Le résultat est celui de Twig, sans ajout : la barre de debug est ajoutée par le noyau
+     * (LoadCouchCore) à la page envoyée au navigateur, jamais à un rendu (voir studooBarreDebug::inject())
      * @param string|TemplateWrapper $name Nom du template
-     * @param array<string> $context Contexte
+     * @param array<string, mixed> $context Contexte
      * @throws SyntaxError
      * @throws RuntimeError
      * @throws LoaderError
      */
     public function render(string|TemplateWrapper $name, array $context = []): string
     {
-        $response = self::$twig->render($name, $context);
-        // La barre de debug n'est pas injectée si la requête n'est pas encore renseignée
-        // (Exemple: une erreur est survenue avant le dispatch de la route), ni dans les pages
-        // de la barre elle-même (/_debug/profiler, /_debug/env)
-        if (ConfigCore::existEnv('APP_ENV') === true && ConfigCore::getEnv('APP_ENV') === 'dev'
-            && ConfigCore::hasRequest() === true
-            && str_starts_with(ConfigCore::getRequest()->getRoute(), '/_debug/') === false
-        ) {
-            $debugBar = new studooBarreDebug();
-            $toolbar = $debugBar->generateCssGlobal() . $debugBar->generateBarDebug();
-            // La barre est insérée avant </body> pour produire un HTML valide
-            $bodyEnd = strripos($response, '</body>');
-            $response = ($bodyEnd === false)
-                ? $response . $toolbar
-                : substr($response, 0, $bodyEnd) . $toolbar . substr($response, $bodyEnd);
-        }
-        return $response;
+        return self::$twig->render($name, $context);
     }
 }
