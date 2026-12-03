@@ -26,7 +26,9 @@ APP_ENV=dev
 
 ## La barre de debug
 
-La barre s'affiche automatiquement en bas de chaque page. Chaque bloc affiche une information au survol :
+La barre s'affiche automatiquement en bas de chaque page. Elle est ajoutée par le framework, juste avant la balise `</body>`, à la page envoyée au navigateur : une réponse sans `</body>` (JSON d'une API, texte) n'a pas de barre, et un rendu Twig utilisé ailleurs, comme le [corps d'un e-mail](mail-mailpit.md), ne la contient pas.
+
+Chaque bloc affiche une information au survol :
 
 | Bloc                | Information                                                                |
 |---------------------|----------------------------------------------------------------------------|

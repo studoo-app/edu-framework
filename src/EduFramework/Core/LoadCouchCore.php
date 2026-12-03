@@ -34,6 +34,7 @@ use Studoo\EduFramework\Core\Mongo\MongoCollector;
 use Studoo\EduFramework\Core\Profiler\CodeProfiler;
 use Studoo\EduFramework\Core\Service\DatabaseService;
 use Studoo\EduFramework\Core\View\TwigCore;
+use Studoo\EduFramework\Core\View\studooBarreDebug;
 
 /**
  * Class LoadCouchCore
@@ -107,25 +108,26 @@ class LoadCouchCore
                 $route->addRoute('GET', '/edu-code-profile', DebugCodeProfileController::class);
             }
 
-            // Récupération de la route à appeler
-            echo $route->getRoute();
+            // Récupération de la route à appeler, puis ajout de la barre de debug à la page (mode dev)
+            echo studooBarreDebug::inject((string) $route->getRoute());
         } catch (ErrorHttpStatusException $exception) {
             // Une erreur HTTP a été levée par un controller (Exemple: accès interdit 403)
             // On journalise l'erreur pour aider les développeurs à l'identifier,
             // puis on affiche la page d'erreur correspondant au code HTTP de l'exception
             HttpRequestLogger::setError($exception);
-            echo match ($exception->getCode()) {
+            $response = match ($exception->getCode()) {
                 403 => (new HttpError403Controller($exception))->execute($this->getRequest()),
                 404 => (new HttpError404Controller($exception))->execute($this->getRequest()),
                 405 => (new HttpError405Controller($exception))->execute($this->getRequest()),
                 default => (new HttpErrorDefaultController($exception))->execute($this->getRequest()),
             };
+            echo studooBarreDebug::inject($response);
         } catch (\Throwable $exception) {
             // Toute autre erreur non gérée (y compris les erreurs de configuration)
             // On journalise l'erreur pour aider les développeurs à l'identifier,
             // puis on affiche la page d'erreur 500 avec le message de l'exception en mode développement
             HttpRequestLogger::setError($exception);
-            echo (new HttpErrorDefaultController($exception))->execute($this->getRequest());
+            echo studooBarreDebug::inject((new HttpErrorDefaultController($exception))->execute($this->getRequest()));
         } finally {
             // Arrête le profilage avant d'écrire les logs, pour ne pas profiler la journalisation,
             // puis enregistre le profil de code rattaché au token de la requête

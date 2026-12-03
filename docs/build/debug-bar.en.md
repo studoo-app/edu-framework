@@ -26,7 +26,9 @@ APP_ENV=dev
 
 ## The debug bar
 
-The bar is displayed automatically at the bottom of every page. Each block shows information on hover:
+The bar is displayed automatically at the bottom of every page. It is added by the framework, just before the `</body>` tag, to the page sent to the browser: a response without `</body>` (JSON from an API, text) has no bar, and a Twig rendering used elsewhere, such as the [body of an e-mail](mail-mailpit.md), does not contain it.
+
+Each block shows information on hover:
 
 | Block               | Information                                                                |
 |---------------------|----------------------------------------------------------------------------|

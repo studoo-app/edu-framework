@@ -108,6 +108,8 @@ The services are ready to use. You can now start your Edu Framework application.
     MAILER_DSN="smtp://localhost:1025"
     ```
 
+    To send an e-mail from the application, follow [Sending e-mails with Mailpit](../build/mail-mailpit.md).
+
 !!! info "dbgate: the database client"
 
     The [dbgate](https://dbgate.org){:target="_blank"} service is a convenient replacement for an SQL client installed on your machine.

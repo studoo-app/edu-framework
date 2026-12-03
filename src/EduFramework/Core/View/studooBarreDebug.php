@@ -33,6 +33,45 @@ class studooBarreDebug
     use studooView;
 
     /**
+     * Ajoute la barre de debug à la réponse HTTP, avant la balise </body>.
+     * Appelée une seule fois par requête, par le noyau (LoadCouchCore), sur la réponse envoyée
+     * au navigateur : un rendu Twig utilisé ailleurs (corps d'un e-mail, fragment) n'est pas modifié,
+     * et les mesures de la barre (temps, mémoire, requêtes SQL) couvrent tout le travail du controller.
+     *
+     * La réponse est renvoyée sans modification :
+     *     - hors du mode dev (APP_ENV=dev) ;
+     *     - si la requête n'est pas renseignée (Exemple : une erreur est survenue avant le dispatch de la route) ;
+     *     - pour les pages de la barre elle-même (/_debug/profiler, /_debug/env) ;
+     *     - si elle n'est pas une page HTML (pas de balise </body> : réponse JSON d'une API, texte...).
+     *
+     * @param string $response Réponse de la requête
+     * @return string Réponse avec la barre de debug
+     */
+    public static function inject(string $response): string
+    {
+        $bodyEnd = strripos($response, '</body>');
+        if ($bodyEnd === false || self::isEnabled() === false) {
+            return $response;
+        }
+
+        $debugBar = new self();
+        $toolbar = $debugBar->generateCssGlobal() . $debugBar->generateBarDebug();
+
+        return substr($response, 0, $bodyEnd) . $toolbar . substr($response, $bodyEnd);
+    }
+
+    /**
+     * Indique si la barre de debug doit être affichée pour la requête en cours
+     * @return bool
+     */
+    private static function isEnabled(): bool
+    {
+        return ConfigCore::existEnv('APP_ENV') === true && ConfigCore::getEnv('APP_ENV') === 'dev'
+            && ConfigCore::hasRequest() === true
+            && str_starts_with(ConfigCore::getRequest()->getRoute(), '/_debug/') === false;
+    }
+
+    /**
      * @return string Retourne CSS global
      */
     public function generateCssGlobal(): string
