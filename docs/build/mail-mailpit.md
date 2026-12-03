@@ -495,9 +495,9 @@ use Twig\Error\Error;
 
     `TwigCore::getEnvironment()->render()` renvoie le résultat de Twig, sans la barre de debug : elle est ajoutée par le framework à la **page** envoyée au navigateur, pas aux rendus. Le mail ne la contient donc pas, même en développement.
 
-!!! warning "Projet en version v2.20 ou antérieure"
+!!! warning "Projet en version v2.20.0 ou antérieure"
 
-    Jusqu'à la v2.20, `render()` ajoutait la barre de debug à tout ce qu'il générait en développement (`APP_ENV=dev`) : elle se retrouvait dans le mail (son CSS, son JavaScript, ses liens vers le profiler), qui passait de 2 Ko à plus de 30 Ko. Mettez à jour le framework, ou générez le corps du mail avec un environnement Twig dédié :
+    Jusqu'à la v2.20.0, `render()` ajoutait la barre de debug à tout ce qu'il générait en développement (`APP_ENV=dev`) : elle se retrouvait dans le mail (son CSS, son JavaScript, ses liens vers le profiler), qui passait de 2 Ko à plus de 30 Ko. Mettez à jour le framework (v2.20.1 ou plus récente), ou générez le corps du mail avec un environnement Twig dédié :
 
     ```php
     $twig = new \Twig\Environment(new \Twig\Loader\FilesystemLoader(ConfigCore::getConfig('twig_path')));

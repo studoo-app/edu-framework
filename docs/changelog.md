@@ -2,6 +2,23 @@
 
 **Présentation des versions du framework Edu Framework**
 
+## v2.20.1 - 03/12/2026
+
+**bug Fixes**
+
+- [#223](https://github.com/studoo-app/edu-framework/pull/223) Barre de debug : `TwigCore::render()` n'ajoute plus la barre de debug à ce qu'il génère. En mode dev, tout rendu Twig recevait la barre, y compris le corps d'un e-mail (CSS, JavaScript et liens vers le profiler : le mail de test passait de 1,7 Ko à 32 Ko), et chaque appel à `render()` d'une requête ajoutait sa propre barre. La barre est désormais ajoutée une seule fois par requête par le noyau (`LoadCouchCore`), juste avant le `</body>` de la réponse envoyée au navigateur (nouvelle méthode `studooBarreDebug::inject()`), et ses mesures (temps, mémoire, SQL) couvrent tout le travail du controller. Une réponse sans `</body>` n'a plus de barre
+- [#222](https://github.com/studoo-app/edu-framework/pull/222) Profiler : `LogsService::getCodeProfile()` et `LogsService::getSqlQuery()` libèrent le curseur SQLite une fois la ligne lue. Avec Xdebug en mode `develop`, l'ouverture d'un profil corrompu gardait un verrou de lecture sur la base des logs, et les écritures suivantes échouaient avec `database is locked`
+
+**maintenance**
+
+- Tests : nouveau `TwigCoreTest` et tests de `studooBarreDebug::inject()` ; `CodeProfileLoggerTest` n'échoue plus en local avec `database is locked`
+- Rétro-compatible avec la v2.20 : aucune nouvelle dépendance
+
+**documentation**
+
+- new [Envoyer des e-mails avec Mailpit](build/mail-mailpit.md) : le protocole SMTP (trajet d'un mail, dialogue SMTP, ports) et la place de Mailpit, un `MailService` basé sur Symfony Mailer, envoi au format texte, HTML et HTML avec la couche vue Twig, formulaire de contact, lecture des mails dans Mailpit, pièce jointe, erreurs fréquentes et production, avec des schémas Mermaid et des captures
+- mise à jour de [La barre de debug et le profiler](build/debug-bar.md) : la barre est ajoutée à la page envoyée au navigateur, jamais à un rendu Twig comme le corps d'un e-mail
+
 ## v2.20.0 - 02/12/2026
 
 **features**
