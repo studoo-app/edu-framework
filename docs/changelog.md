@@ -2,6 +2,28 @@
 
 **Présentation des versions du framework Edu Framework**
 
+## v2.21.0 - 12/12/2026
+
+**features**
+
+- [#225](https://github.com/studoo-app/edu-framework/pull/225) Master / slave pour MySQL, MariaDB et PostgreSQL : nouvelle méthode `DatabaseService::getReadConnect()`, une connexion de lecture vers un serveur slave configuré avec `DB_SLAVE_HOST`, `DB_SLAVE_SOCKET`, `DB_SLAVE_USER`, `DB_SLAVE_PASSWORD` et `DB_SLAVE_NAME` (une variable vide reprend la valeur du master). `getConnect()` ne change pas et reste sur le master. `getReadConnect()` retourne le master si aucun slave n'est configuré, pendant une transaction ouverte, avec SQLite, ou si le slave est injoignable (délai de connexion de 2 secondes, erreur écrite dans les logs PHP, une seule tentative par requête). La connexion au slave est ouverte à la première lecture
+- `make:entity` : le repository généré lit avec `getReadConnect()` (même comportement sans slave)
+- Barre de debug : chaque requête SQL enregistre le serveur qui l'a exécutée (`master` ou `slave`) ; la vue SQL affiche un badge **Lu sur le slave** et l'API `/edu-sql-logs` retourne un champ `server`. L'analyse EXPLAIN est faite sur le serveur qui a exécuté la requête
+- Page Environnement : la stack de la base de données indique l'adresse, l'utilisateur, la version et l'état du slave (connecté, ou injoignable avec les lectures sur le master)
+
+**maintenance**
+
+- Nouvelles classes `DatabaseServer` (paramètres de connexion du master et du slave, DSN MySQL et PostgreSQL) et `DatabaseReplicaInterface` ; les pilotes MySQL, MariaDB et PostgreSQL n'ont plus de code en double entre master et slave
+- Base des logs : nouvelle colonne `server` dans `serv_sql_logs`, ajoutée automatiquement aux bases existantes
+- Tests : nouveau `DatabaseReplicaTest`, tests du serveur enregistré et du slave dans la page Environnement
+- Rétro-compatible avec la v2.20 : aucune nouvelle dépendance, `DatabaseInterface` et `getConnect()` ne changent pas, rien ne change sans `DB_SLAVE_HOST`
+
+**documentation**
+
+- mise à jour de [DatabaseService : La gestion des données](build/dataservice.md) : nouvelle section [Lire sur un serveur slave](build/dataservice.md#lire-sur-un-serveur-slave-master-slave), avec l'ajout d'un slave MariaDB répliqué dans Docker (`compose.override.yaml`, réplication GTID, utilisateur en lecture seule)
+- mise à jour de [La barre de debug et le profiler](build/debug-bar.md) (serveur des requêtes SQL, EXPLAIN sur le slave, slave dans la page Environnement), de [La commande bin/edu](installation/command-edu.md) (repository de `make:entity`) et des [Fonctionnalités](features.md)
+- [#226](https://github.com/studoo-app/edu-framework/pull/226) [Envoyer des e-mails avec Mailpit](build/mail-mailpit.md) : nouvelles captures d'écran
+
 ## v2.20.1 - 03/12/2026
 
 **bug Fixes**
