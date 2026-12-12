@@ -82,7 +82,11 @@ class TraceablePDO extends PDO
     {
         $start = microtime(true);
         $rows = parent::exec($statement);
-        SqlQueryLogger::collect($statement, self::elapsedMs($start), is_int($rows) ? $rows : null, [], $this->server);
+        $affected = null;
+        if (is_int($rows) === true) {
+            $affected = $rows;
+        }
+        SqlQueryLogger::collect($statement, self::elapsedMs($start), $affected, [], $this->server);
         return $rows;
     }
 

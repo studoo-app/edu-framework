@@ -77,13 +77,17 @@ class SqlQueryLogger
             return;
         }
 
+        if ($server !== self::SERVER_SLAVE) {
+            $server = self::SERVER_MASTER;
+        }
+
         self::$buffer[] = [
             'request_id' => $requestId,
             'query' => $query,
             'duration_ms' => round($durationMs, 1),
             'rows_count' => $rowsCount,
             'params' => self::encodeParams($params),
-            'server' => ($server === self::SERVER_SLAVE ? self::SERVER_SLAVE : self::SERVER_MASTER),
+            'server' => $server,
         ];
     }
 

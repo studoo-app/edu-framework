@@ -48,6 +48,10 @@ class DatabaseReplicaEnv
     {
         $value = (string) ConfigCore::getEnv('DB_SLAVE_' . $name);
 
-        return $value !== '' ? $value : (string) ConfigCore::getEnv('DB_' . $name);
+        if ($value !== '') {
+            return $value;
+        }
+
+        return (string) ConfigCore::getEnv('DB_' . $name);
     }
 }

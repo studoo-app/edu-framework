@@ -27,6 +27,9 @@ class DatabaseReplicaTest extends TestCase
 
     private string $errorLog = '';
 
+    /**
+     * Sauvegarde l'environnement et réinitialise l'état statique de DatabaseService
+     */
     protected function setUp(): void
     {
         foreach (self::KEYS as $key) {
@@ -39,6 +42,9 @@ class DatabaseReplicaTest extends TestCase
         $this->setStatic('dbReplica', null);
     }
 
+    /**
+     * Restaure l'environnement et l'état statique de DatabaseService
+     */
     protected function tearDown(): void
     {
         foreach ($this->env as $key => $value) {
@@ -71,6 +77,9 @@ class DatabaseReplicaTest extends TestCase
         $this->assertTrue(DatabaseReplicaEnv::isConfigured());
     }
 
+    /**
+     * Le DSN PostgreSQL du slave reprend les valeurs du master quand DB_SLAVE_* est vide
+     */
     public function testPgsqlDsn(): void
     {
         $_ENV['DB_HOST'] = 'master';
@@ -93,6 +102,9 @@ class DatabaseReplicaTest extends TestCase
         $this->assertSame($master, DatabaseService::getReadConnect());
     }
 
+    /**
+     * Le slave est ouvert une seule fois, et le master est utilisé pendant une transaction
+     */
     public function testReadConnectUsesSlaveOnceExceptInTransaction(): void
     {
         $master = new PDO('sqlite::memory:');
@@ -145,6 +157,9 @@ class DatabaseReplicaTest extends TestCase
         rmdir($path);
     }
 
+    /**
+     * Modifie une propriété statique privée de DatabaseService
+     */
     private function setStatic(string $name, mixed $value): void
     {
         (new ReflectionProperty(DatabaseService::class, $name))->setValue(null, $value);

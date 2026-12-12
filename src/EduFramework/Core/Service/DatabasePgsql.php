@@ -47,7 +47,10 @@ class DatabasePgsql implements DatabaseReplicaInterface
             self::getDsn(true),
             DatabaseReplicaEnv::get('USER'),
             DatabaseReplicaEnv::get('PASSWORD'),
-            [PDO::ATTR_PERSISTENT => false, PDO::ATTR_TIMEOUT => DatabaseReplicaEnv::CONNECT_TIMEOUT],
+            [
+                PDO::ATTR_PERSISTENT => false,
+                PDO::ATTR_TIMEOUT => DatabaseReplicaEnv::CONNECT_TIMEOUT,
+            ],
             SqlQueryLogger::SERVER_SLAVE
         );
     }
@@ -61,9 +64,13 @@ class DatabasePgsql implements DatabaseReplicaInterface
      */
     public static function getDsn(bool $slave = false): string
     {
-        $read = static fn (string $name): string => $slave === true
-            ? DatabaseReplicaEnv::get($name)
-            : (string) ConfigCore::getEnv('DB_' . $name);
+        $read = static function (string $name) use ($slave): string {
+            if ($slave === true) {
+                return DatabaseReplicaEnv::get($name);
+            }
+
+            return (string) ConfigCore::getEnv('DB_' . $name);
+        };
 
         $dsn = 'pgsql:host=' . $read('HOST');
 
