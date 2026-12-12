@@ -68,13 +68,7 @@ class ServiceProbe
      */
     public function databaseVersion(): array
     {
-        $pdo = DatabaseService::getConnect();
-
-        return [
-            'server' => (string) $pdo->getAttribute(PDO::ATTR_SERVER_VERSION),
-            'client' => (string) $pdo->getAttribute(PDO::ATTR_CLIENT_VERSION),
-            'driver' => (string) $pdo->getAttribute(PDO::ATTR_DRIVER_NAME),
-        ];
+        return self::versionOf(DatabaseService::getConnect());
     }
 
     /**
@@ -90,6 +84,17 @@ class ServiceProbe
             throw new \RuntimeException('injoignable : les lectures se font sur le master (voir les logs PHP)');
         }
 
+        return self::versionOf($pdo);
+    }
+
+    /**
+     * Versions du serveur, du client et nom du pilote d'une connexion PDO
+     *
+     * @param PDO $pdo Connexion ouverte
+     * @return array{server: string, client: string, driver: string}
+     */
+    private static function versionOf(PDO $pdo): array
+    {
         return [
             'server' => (string) $pdo->getAttribute(PDO::ATTR_SERVER_VERSION),
             'client' => (string) $pdo->getAttribute(PDO::ATTR_CLIENT_VERSION),

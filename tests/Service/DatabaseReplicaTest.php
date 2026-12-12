@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 use Studoo\EduFramework\Core\ConfigCore;
 use Studoo\EduFramework\Core\Service\DatabasePgsql;
-use Studoo\EduFramework\Core\Service\DatabaseReplicaEnv;
+use Studoo\EduFramework\Core\Service\DatabaseServer;
 use Studoo\EduFramework\Core\Service\DatabaseReplicaInterface;
 use Studoo\EduFramework\Core\Service\DatabaseService;
 
@@ -69,18 +69,20 @@ class DatabaseReplicaTest extends TestCase
         $_ENV['DB_SLAVE_USER'] = 'reader';
         $_ENV['DB_SLAVE_NAME'] = '';
 
-        $this->assertSame('reader', DatabaseReplicaEnv::get('USER'));
-        $this->assertSame('app_db', DatabaseReplicaEnv::get('NAME'));
-        $this->assertFalse(DatabaseReplicaEnv::isConfigured());
+        $slave = DatabaseServer::slave();
+        $this->assertSame('reader', $slave->user);
+        $this->assertSame('app_db', $slave->name);
+        $this->assertSame('root', DatabaseServer::master()->user);
+        $this->assertFalse(DatabaseServer::hasSlave());
 
         $_ENV['DB_SLAVE_HOST'] = 'db-slave';
-        $this->assertTrue(DatabaseReplicaEnv::isConfigured());
+        $this->assertTrue(DatabaseServer::hasSlave());
     }
 
     /**
-     * Le DSN PostgreSQL du slave reprend les valeurs du master quand DB_SLAVE_* est vide
+     * Les DSN du slave reprennent les valeurs du master quand DB_SLAVE_* est vide
      */
-    public function testPgsqlDsn(): void
+    public function testSlaveDsn(): void
     {
         $_ENV['DB_HOST'] = 'master';
         $_ENV['DB_SOCKET'] = '5432';
@@ -88,7 +90,8 @@ class DatabaseReplicaTest extends TestCase
         $_ENV['DB_SLAVE_HOST'] = 'slave';
 
         $this->assertSame('pgsql:host=master;port=5432;dbname=app_db', DatabasePgsql::getDsn());
-        $this->assertSame('pgsql:host=slave;port=5432;dbname=app_db', DatabasePgsql::getDsn(true));
+        $this->assertSame('pgsql:host=slave;port=5432;dbname=app_db', DatabaseServer::slave()->pgsqlDsn());
+        $this->assertSame('mysql:host=slave;port=5432;dbname=app_db', DatabaseServer::slave()->mysqlDsn());
     }
 
     /**

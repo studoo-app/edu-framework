@@ -14,7 +14,7 @@ namespace Studoo\EduFramework\Core\Environment;
 use Composer\InstalledVersions;
 use Studoo\EduFramework\Core\ConfigCore;
 use Studoo\EduFramework\Core\Mongo\MongoService;
-use Studoo\EduFramework\Core\Service\DatabaseReplicaEnv;
+use Studoo\EduFramework\Core\Service\DatabaseServer;
 
 /**
  * Class ServiceStacks
@@ -101,21 +101,18 @@ class ServiceStacks
      */
     private function databaseSlave(array $stack, string $type): array
     {
-        if ($type === 'sqlite' || DatabaseReplicaEnv::isConfigured() === false) {
+        if ($type === 'sqlite' || DatabaseServer::hasSlave() === false) {
             return $stack;
         }
 
-        $port = DatabaseReplicaEnv::get('SOCKET');
-        if ($port === '' && $type === 'pgsql') {
-            $port = '5432';
-        }
-
+        $slave = DatabaseServer::slave();
+        $port = trim($slave->port);
         if ($port === '') {
-            $port = '3306';
+            $port = self::defaultPort($type);
         }
 
-        $stack['details']['Slave'] = DatabaseReplicaEnv::get('HOST') . ':' . $port;
-        $stack['details']['Utilisateur du slave'] = DatabaseReplicaEnv::get('USER');
+        $stack['details']['Slave'] = $slave->host . ':' . $port;
+        $stack['details']['Utilisateur du slave'] = $slave->user;
 
         try {
             $version = $this->probe->databaseSlaveVersion();
@@ -265,12 +262,7 @@ class ServiceStacks
             return $stack;
         }
 
-        $defaultPort = '3306';
-        if ($type === 'pgsql') {
-            $defaultPort = '5432';
-        }
-
-        $port = Stack::env('DB_SOCKET', $defaultPort);
+        $port = Stack::env('DB_SOCKET', self::defaultPort($type));
         $stack['endpoint'] = Stack::env('DB_HOST', 'localhost') . ':' . $port;
         $stack['protocol'] = 'TCP ' . $port;
         $stack['tools'][] = Stack::tool('DbGate', 'DBGATE_PORT', '8082');
@@ -279,6 +271,21 @@ class ServiceStacks
         }
 
         return $stack;
+    }
+
+    /**
+     * Port par défaut d'un serveur de base de données : 5432 pour PostgreSQL, 3306 pour MySQL / MariaDB
+     *
+     * @param string $type DB_TYPE
+     * @return string
+     */
+    private static function defaultPort(string $type): string
+    {
+        if ($type === 'pgsql') {
+            return '5432';
+        }
+
+        return '3306';
     }
 
     /**

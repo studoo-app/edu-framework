@@ -38,6 +38,14 @@ class DatabaseService
     private static ?DatabaseReplicaInterface $dbReplica = null;
 
     /**
+     * Types de base de données pris en charge (DB_TYPE)
+     */
+    private const DB_TYPES = ['mysql', 'mariadb', 'pgsql', 'sqlite'];
+
+    /**
+     * Ouvre la connexion au serveur principal. La connexion au slave (DB_SLAVE_HOST)
+     * n'est ouverte qu'à la première lecture (getReadConnect())
+     *
      * @throws ErrorDatabaseNotExistException
      */
     public function __construct()
@@ -47,26 +55,12 @@ class DatabaseService
         self::$dbReadConnect = null;
         self::$dbReplica = null;
 
-        $dbValideType = ['mysql', 'mariadb', 'pgsql', 'sqlite'];
+        $driver = self::createDriver();
+        self::$dbConnect = $driver->getManager();
 
-        if (ConfigCore::getEnv("DB_TYPE") !== null &&
-            in_array(ConfigCore::getEnv("DB_TYPE"), $dbValideType, true)) {
-
-            $nameClass = "Studoo\\EduFramework\\Core\\Service\\Database" . ucfirst(ConfigCore::getEnv("DB_TYPE"));
-            if (class_exists($nameClass) === false
-                || in_array(DatabaseInterface::class, class_implements($nameClass), true) === false) {
-                throw new ErrorDatabaseNotExistException();
-            }
-
-            $driver = new $nameClass();
-            self::$dbConnect = $driver->getManager();
-
-            // La connexion au slave n'est ouverte qu'à la première lecture (SQLite n'en a pas)
-            if ($driver instanceof DatabaseReplicaInterface && DatabaseReplicaEnv::isConfigured() === true) {
-                self::$dbReplica = $driver;
-            }
-        } else {
-            throw new ErrorDatabaseNotExistException();
+        // SQLite n'a pas de slave
+        if ($driver instanceof DatabaseReplicaInterface && DatabaseServer::hasSlave() === true) {
+            self::$dbReplica = $driver;
         }
     }
 
@@ -94,21 +88,52 @@ class DatabaseService
     public static function getReadConnect(): PDO
     {
         if (self::$dbReplica === null || self::$dbConnect->inTransaction() === true) {
-            return self::getConnect();
+            return self::$dbConnect;
         }
 
-        if (self::$dbReadConnect === null) {
-            try {
-                self::$dbReadConnect = self::$dbReplica->getReadManager();
-            } catch (PDOException $exception) {
-                error_log(
-                    '[EduFramework Database] Slave injoignable, lectures sur le master : ' . $exception->getMessage()
-                );
-                // Repli conservé jusqu'à la fin de la requête : une seule tentative de connexion
-                self::$dbReadConnect = self::$dbConnect;
-            }
-        }
+        self::$dbReadConnect ??= self::connectSlave(self::$dbReplica);
 
         return self::$dbReadConnect;
+    }
+
+    /**
+     * Pilote de la base de données configurée (DB_TYPE)
+     * Exemple : DB_TYPE=pgsql => DatabasePgsql
+     *
+     * @return DatabaseInterface
+     * @throws ErrorDatabaseNotExistException Si DB_TYPE est absent ou non pris en charge
+     */
+    private static function createDriver(): DatabaseInterface
+    {
+        $type = ConfigCore::getEnv('DB_TYPE');
+        if (in_array($type, self::DB_TYPES, true) === false) {
+            throw new ErrorDatabaseNotExistException();
+        }
+
+        $className = __NAMESPACE__ . '\\Database' . ucfirst($type);
+        if (is_a($className, DatabaseInterface::class, true) === false) {
+            throw new ErrorDatabaseNotExistException();
+        }
+
+        return new $className();
+    }
+
+    /**
+     * Ouvre la connexion au slave. S'il est injoignable, l'erreur est écrite dans les logs PHP
+     * et la connexion au master est retournée : elle est gardée jusqu'à la fin de la requête,
+     * pour ne tenter la connexion au slave qu'une seule fois
+     *
+     * @param DatabaseReplicaInterface $replica Pilote du slave
+     * @return PDO
+     */
+    private static function connectSlave(DatabaseReplicaInterface $replica): PDO
+    {
+        try {
+            return $replica->getReadManager();
+        } catch (PDOException $exception) {
+            error_log('[EduFramework Database] Slave injoignable, lectures sur le master : ' . $exception->getMessage());
+
+            return self::$dbConnect;
+        }
     }
 }

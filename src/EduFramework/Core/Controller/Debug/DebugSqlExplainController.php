@@ -133,7 +133,9 @@ class DebugSqlExplainController implements ControllerInterface
             $params
         );
 
-        return $this->json($this->analyse($response, $explainer, $inspector, $bound, $request->get('analyze') === '1'));
+        $tableInspector = new SqlTableInspector($pdo);
+
+        return $this->json($this->analyse($response, $explainer, $inspector, $tableInspector, $bound, $request->get('analyze') === '1'));
     }
 
     /**
@@ -210,6 +212,7 @@ class DebugSqlExplainController implements ControllerInterface
      * @param array<string, mixed> $response Réponse décrivant la requête
      * @param SqlExplainer $explainer Analyse du plan d'exécution
      * @param SqlQueryInspector $inspector Lecture du texte de la requête
+     * @param SqlTableInspector $tableInspector Structure des tables, lue sur la même connexion que le plan
      * @param array<int, array{name: int|string, value: mixed, type: int}> $bound Paramètres liés à la requête
      * @param bool $analyze Exécuter réellement la requête
      * @return array<string, mixed>
@@ -218,6 +221,7 @@ class DebugSqlExplainController implements ControllerInterface
         array $response,
         SqlExplainer $explainer,
         SqlQueryInspector $inspector,
+        SqlTableInspector $tableInspector,
         array $bound,
         bool $analyze
     ): array {
@@ -240,7 +244,7 @@ class DebugSqlExplainController implements ControllerInterface
             $response['message'] = 'EXPLAIN ANALYZE exécute réellement la requête : il est réservé aux requêtes de lecture (SELECT).';
         }
 
-        return $this->withAdvice($response, $inspector, $explainer->accesses($rows));
+        return $this->withAdvice($response, $inspector, $tableInspector, $explainer->accesses($rows));
     }
 
     /**
@@ -248,12 +252,17 @@ class DebugSqlExplainController implements ControllerInterface
      *
      * @param array<string, mixed> $response Réponse
      * @param SqlQueryInspector $inspector Lecture du texte de la requête
+     * @param SqlTableInspector $tableInspector Structure des tables
      * @param array<int, array<string, mixed>> $accesses Accès aux tables normalisés
      * @return array<string, mixed>
      */
-    private function withAdvice(array $response, SqlQueryInspector $inspector, array $accesses): array
-    {
-        $tables = (new SqlTableInspector($this->connection((string) $response['server']) ?? DatabaseService::getConnect()))->tables($inspector->tableNames());
+    private function withAdvice(
+        array $response,
+        SqlQueryInspector $inspector,
+        SqlTableInspector $tableInspector,
+        array $accesses
+    ): array {
+        $tables = $tableInspector->tables($inspector->tableNames());
         $advisor = new SqlExplainAdvisor($inspector, $accesses, $tables, [
             'executions' => (int) $response['executions'],
             'rows_count' => $response['rows_count'],
@@ -276,10 +285,14 @@ class DebugSqlExplainController implements ControllerInterface
      * @param string $server Serveur qui a exécuté la requête (master ou slave)
      * @return PDO|null
      */
-    private function connection(string $server = SqlQueryLogger::SERVER_MASTER): ?PDO
+    private function connection(string $server): ?PDO
     {
         try {
-            return ($server === SqlQueryLogger::SERVER_SLAVE ? DatabaseService::getReadConnect() : DatabaseService::getConnect());
+            if ($server === SqlQueryLogger::SERVER_SLAVE) {
+                return DatabaseService::getReadConnect();
+            }
+
+            return DatabaseService::getConnect();
         } catch (\Throwable) {
             return null;
         }

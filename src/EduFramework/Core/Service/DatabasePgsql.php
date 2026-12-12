@@ -1,6 +1,6 @@
 <?php
 
-/**
+/*
  * Edu Framework by studoo labs
  *
  * @author Benoit Foujols
@@ -12,8 +12,6 @@
 namespace Studoo\EduFramework\Core\Service;
 
 use PDO;
-use Studoo\EduFramework\Core\Logs\SqlQueryLogger;
-use Studoo\EduFramework\Core\ConfigCore;
 
 /**
  * Connexion à une base PostgreSQL (DB_TYPE=pgsql)
@@ -22,18 +20,19 @@ use Studoo\EduFramework\Core\ConfigCore;
 class DatabasePgsql implements DatabaseReplicaInterface
 {
     /**
-     * La connexion est traçable (requêtes SQL mesurées) uniquement en mode dev
+     * Options PDO communes au master et au slave
+     */
+    private const OPTIONS = [PDO::ATTR_PERSISTENT => false];
+
+    /**
+     * Connexion au serveur principal (master). La connexion est traçable
+     * (requêtes SQL mesurées) uniquement en mode dev
      *
      * @return PDO
      */
     public function getManager(): PDO
     {
-        return PdoFactory::create(
-            self::getDsn(),
-            ConfigCore::getEnv("DB_USER"),
-            ConfigCore::getEnv("DB_PASSWORD"),
-            [PDO::ATTR_PERSISTENT => false]
-        );
+        return self::connect(DatabaseServer::master());
     }
 
     /**
@@ -43,53 +42,28 @@ class DatabasePgsql implements DatabaseReplicaInterface
      */
     public function getReadManager(): PDO
     {
-        return PdoFactory::create(
-            self::getDsn(true),
-            DatabaseReplicaEnv::get('USER'),
-            DatabaseReplicaEnv::get('PASSWORD'),
-            $this->getReadOptions(),
-            SqlQueryLogger::SERVER_SLAVE
-        );
+        return self::connect(DatabaseServer::slave());
     }
 
     /**
-     * Options PDO de la connexion au slave
+     * Ouvre la connexion au serveur donné
      *
-     * @return array<int, mixed>
+     * @param DatabaseServer $server Serveur master ou slave
+     * @return PDO
      */
-    private function getReadOptions(): array
+    private static function connect(DatabaseServer $server): PDO
     {
-        $options = [];
-        $options[PDO::ATTR_PERSISTENT] = false;
-        $options[PDO::ATTR_TIMEOUT] = DatabaseReplicaEnv::CONNECT_TIMEOUT;
-
-        return $options;
+        return $server->connect($server->pgsqlDsn(), self::OPTIONS);
     }
 
     /**
-     * DSN PostgreSQL : le port est omis si DB_SOCKET est vide (port par défaut 5432)
+     * DSN PostgreSQL du serveur principal : le port est omis si DB_SOCKET est vide (port par défaut 5432)
      * Exemple : pgsql:host=127.0.0.1;port=5432;dbname=app_db
      *
-     * @param bool $slave true pour le DSN du serveur slave (variables DB_SLAVE_*)
      * @return string
      */
-    public static function getDsn(bool $slave = false): string
+    public static function getDsn(): string
     {
-        $read = static function (string $name) use ($slave): string {
-            if ($slave === true) {
-                return DatabaseReplicaEnv::get($name);
-            }
-
-            return (string) ConfigCore::getEnv('DB_' . $name);
-        };
-
-        $dsn = 'pgsql:host=' . $read('HOST');
-
-        $port = trim($read('SOCKET'));
-        if ($port !== '') {
-            $dsn .= ';port=' . $port;
-        }
-
-        return $dsn . ';dbname=' . $read('NAME');
+        return DatabaseServer::master()->pgsqlDsn();
     }
 }
