@@ -356,7 +356,7 @@ class MailTestController
 
 Open the `/mail/test` page, then Mailpit. The e-mail has only one content tab, **Text**: the line breaks (`\n`) are kept, nothing is formatted.
 
-![An e-mail in text format in Mailpit](../assets/screen-mailpit-format-text.png)
+![An e-mail in text format in Mailpit](../assets/9bd6f4d9fb6083d0b9d923522eb8805b_MD5.jpeg)<!--markoo:![[Media/mail-mailpit.en/9bd6f4d9fb6083d0b9d923522eb8805b_MD5.jpeg|An e-mail in text format in Mailpit]]-->
 
 !!! warning "A test page, not a production page"
 
@@ -411,7 +411,7 @@ Add the sending to the test controller:
 
 In Mailpit, the e-mail now has the **HTML** (the formatted e-mail), **HTML Source** and **Text** (the text version) tabs:
 
-![An e-mail in HTML format in Mailpit](../assets/screen-mailpit-format-html.png)
+![An e-mail in HTML format in Mailpit](../assets/1181c5aa4b74c99dc8c36c22e972d467_MD5.jpeg)<!--markoo:![[Media/mail-mailpit.en/1181c5aa4b74c99dc8c36c22e972d467_MD5.jpeg|An e-mail in HTML format in Mailpit]]-->
 
 Writing HTML in a PHP string quickly becomes unreadable as soon as the e-mail grows, and mixes presentation with code. This is the role of the **view layer**.
 
@@ -518,7 +518,7 @@ Add the third sending to the test controller:
 
 The e-mail is formatted by the template, and the `nom` and `message` variables are replaced:
 
-![An e-mail rendered by a Twig template in Mailpit](../assets/screen-mailpit-format-twig.png)
+![An e-mail rendered by a Twig template in Mailpit](../assets/c7678aa048a6ecb94f6b916df0ab3962_MD5.jpeg)<!--markoo:![[Media/mail-mailpit.en/c7678aa048a6ecb94f6b916df0ab3962_MD5.jpeg|An e-mail rendered by a Twig template in Mailpit]]-->
 
 ### The three formats side by side
 
