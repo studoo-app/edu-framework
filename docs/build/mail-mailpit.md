@@ -356,7 +356,7 @@ class MailTestController
 
 Ouvrez la page `/mail/test`, puis Mailpit. Le mail n'a qu'un onglet de contenu, **Text** : les retours à la ligne (`\n`) sont conservés, rien n'est mis en forme.
 
-![Un mail au format texte dans Mailpit](../assets/screen-mailpit-format-text.png)
+![Un mail au format texte dans Mailpit](../assets/9bd6f4d9fb6083d0b9d923522eb8805b_MD5-db6b1785.jpeg)
 
 !!! warning "Une page de test, pas une page de production"
 
@@ -411,7 +411,7 @@ Ajoutez l'envoi au controller de test :
 
 Dans Mailpit, le mail a maintenant les onglets **HTML** (le mail mis en forme), **HTML Source** et **Text** (la version texte) :
 
-![Un mail au format HTML dans Mailpit](../assets/screen-mailpit-format-html.png)
+![Un mail au format HTML dans Mailpit](../assets/1181c5aa4b74c99dc8c36c22e972d467_MD5-0475b7ab.jpeg)
 
 Écrire le HTML dans une chaîne PHP devient vite illisible dès que le mail grandit, et mélange la présentation avec le code. C'est le rôle de la **couche vue**.
 
@@ -518,7 +518,7 @@ Ajoutez le troisième envoi au controller de test :
 
 Le mail est mis en forme par le template, et les variables `nom` et `message` sont remplacées :
 
-![Un mail généré par un template Twig dans Mailpit](../assets/screen-mailpit-format-twig.png)
+![Un mail généré par un template Twig dans Mailpit](../assets/c7678aa048a6ecb94f6b916df0ab3962_MD5-28dfaacc.jpeg)
 
 ### Les trois formats côte à côte
 
