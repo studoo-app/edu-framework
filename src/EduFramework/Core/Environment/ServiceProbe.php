@@ -78,6 +78,26 @@ class ServiceProbe
     }
 
     /**
+     * Version du serveur slave de la base de données (connexion de lecture de DatabaseService)
+     *
+     * @return array{server: string, client: string, driver: string}
+     * @throws \Throwable Si le slave est injoignable (DatabaseService se replie alors sur le master)
+     */
+    public function databaseSlaveVersion(): array
+    {
+        $pdo = DatabaseService::getReadConnect();
+        if ($pdo === DatabaseService::getConnect()) {
+            throw new \RuntimeException('injoignable : les lectures se font sur le master (voir les logs PHP)');
+        }
+
+        return [
+            'server' => (string) $pdo->getAttribute(PDO::ATTR_SERVER_VERSION),
+            'client' => (string) $pdo->getAttribute(PDO::ATTR_CLIENT_VERSION),
+            'driver' => (string) $pdo->getAttribute(PDO::ATTR_DRIVER_NAME),
+        ];
+    }
+
+    /**
      * Version du serveur Redis du cache applicatif (commande INFO server)
      *
      * @return string

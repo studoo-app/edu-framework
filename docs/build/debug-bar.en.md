@@ -72,6 +72,8 @@ It describes the runtime environment of the application in four parts:
 - **environment variables**: grouped as in the `.env` (`## << Config ...` blocks), with the `.env.example` description, the **value read by the application** and its **source**. A struck-through value is defined in a lower-priority source and is therefore overridden (example: in Docker, `DB_HOST` is `database`, the service name, and not `127.0.0.1` from the `.env`);
 - installed **PHP extensions** and **Composer packages**, with their version.
 
+If a **slave** is configured (`DB_SLAVE_HOST`), the database stack shows its address, user, version and state: *connecté (lectures sur le slave)* (connected, reads go to the slave), or *injoignable (lectures sur le master)* (unreachable, reads go to the master) with the error. An unreachable slave does not turn the database red: the application then reads from the master (see ["Reading from a slave server"](dataservice.en.md#reading-from-a-slave-server-master-slave)).
+
 The priority order of the variables is the one of `ConfigCore::loadEnv()`: process environment (variables passed by Docker in `compose.yaml`) > `.env.local` > `.env`. Missing `DB_*` and `REDIS_*` variables are derived from `DATABASE_URL` and `REDIS_URL`.
 
 !!! note "Secrets are never displayed"

@@ -108,6 +108,37 @@ class StacksTest extends EnvironmentTestCase
     }
 
     /**
+     * Le slave configuré (DB_SLAVE_*) est affiché avec son état : connecté, ou injoignable sans
+     * rendre la base indisponible ; sans DB_SLAVE_HOST ou avec SQLite, rien n'est affiché
+     */
+    public function testDatabaseSlave(): void
+    {
+        $master = ['server' => '11.4.2-MariaDB', 'client' => 'mysqlnd 8.4.26', 'driver' => 'mysql'];
+        $this->setEnv(['DB_HOST_STATUS' => 'true', 'DB_TYPE' => 'mariadb', 'DB_USER' => 'app']);
+
+        $none = (new ServiceStacks($this->fakeProbe(['databaseVersion' => $master])))->database();
+        self::assertArrayNotHasKey('Slave', $none['details']);
+
+        $this->setEnv(['DB_SLAVE_HOST' => 'db-slave', 'DB_SLAVE_USER' => 'reader']);
+        $probe = $this->fakeProbe(['databaseVersion' => $master, 'databaseSlaveVersion' => $master]);
+        $up = (new ServiceStacks($probe))->database();
+        self::assertSame(Stack::OK, $up['status']);
+        self::assertSame('db-slave:3306', $up['details']['Slave']);
+        self::assertSame('reader', $up['details']['Utilisateur du slave']);
+        self::assertSame('connecté (lectures sur le slave)', $up['details']['État du slave']);
+        self::assertArrayNotHasKey('Erreur du slave', $up['details']);
+
+        $down = (new ServiceStacks($this->fakeProbe(['databaseVersion' => $master])))->database();
+        self::assertSame(Stack::OK, $down['status']);
+        self::assertSame('injoignable (lectures sur le master)', $down['details']['État du slave']);
+        self::assertSame('Connexion fermée', $down['details']['Erreur du slave']);
+
+        $this->setEnv(['DB_TYPE' => 'sqlite']);
+        $sqlite = (new ServiceStacks($probe))->database();
+        self::assertArrayNotHasKey('Slave', $sqlite['details']);
+    }
+
+    /**
      * Cache désactivé, sur fichiers, sur Redis joignable ou injoignable
      */
     public function testCacheDrivers(): void
