@@ -109,9 +109,11 @@ class ServiceStacks
         if ($port === '' && $type === 'pgsql') {
             $port = '5432';
         }
+
         if ($port === '') {
             $port = '3306';
         }
+
 
         $stack['details']['Slave'] = DatabaseReplicaEnv::get('HOST') . ':' . $port;
         $stack['details']['Utilisateur du slave'] = DatabaseReplicaEnv::get('USER');

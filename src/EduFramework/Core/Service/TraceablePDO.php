@@ -86,6 +86,7 @@ class TraceablePDO extends PDO
         if (is_int($rows) === true) {
             $affected = $rows;
         }
+
         SqlQueryLogger::collect($statement, self::elapsedMs($start), $affected, [], $this->server);
         return $rows;
     }
