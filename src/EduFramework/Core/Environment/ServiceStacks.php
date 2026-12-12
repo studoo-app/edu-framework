@@ -34,6 +34,23 @@ class ServiceStacks
         'sqlite' => 'SQLite',
     ];
 
+    /** Variables d'environnement qui configurent la base de données (master, puis slave) */
+    private const DATABASE_VARIABLES = [
+        'DB_HOST_STATUS',
+        'DB_TYPE',
+        'DB_HOST',
+        'DB_SOCKET',
+        'DB_USER',
+        'DB_PASSWORD',
+        'DB_NAME',
+        'DATABASE_URL',
+        'DB_SLAVE_HOST',
+        'DB_SLAVE_SOCKET',
+        'DB_SLAVE_USER',
+        'DB_SLAVE_PASSWORD',
+        'DB_SLAVE_NAME',
+    ];
+
     /**
      * @param ServiceProbe $probe Sondes des services
      */
@@ -50,10 +67,7 @@ class ServiceStacks
     {
         $type = (string) ConfigCore::getEnv('DB_TYPE');
         $stack = Stack::create('database', 'Base de données', 'Données de l\'application (DatabaseService, PDO)');
-        $stack['variables'] = [
-            'DB_HOST_STATUS', 'DB_TYPE', 'DB_HOST', 'DB_SOCKET', 'DB_USER', 'DB_PASSWORD', 'DB_NAME', 'DATABASE_URL',
-            'DB_SLAVE_HOST', 'DB_SLAVE_SOCKET', 'DB_SLAVE_USER', 'DB_SLAVE_PASSWORD', 'DB_SLAVE_NAME',
-        ];
+        $stack['variables'] = self::DATABASE_VARIABLES;
         $stack['product'] = self::DATABASE_PRODUCTS[$type] ?? 'MySQL';
 
         if (ConfigCore::getEnv('DB_HOST_STATUS') !== 'true') {

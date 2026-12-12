@@ -1,5 +1,4 @@
 <?php
-
 /*
  * Edu Framework by studoo labs
  *

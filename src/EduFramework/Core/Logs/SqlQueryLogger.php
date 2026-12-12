@@ -213,8 +213,7 @@ class SqlQueryLogger
             $pdo = LogsService::getConnect();
             $pdo->beginTransaction();
             $stmt = $pdo->prepare(
-                'INSERT INTO serv_sql_logs (request_id, query, duration_ms, rows_count, params, server) '
-                . 'VALUES (:request_id, :query, :duration_ms, :rows_count, :params, :server)'
+                'INSERT INTO serv_sql_logs (request_id, query, duration_ms, rows_count, params, server) VALUES (:request_id, :query, :duration_ms, :rows_count, :params, :server)'
             );
             foreach ($buffer as $entry) {
                 $stmt->bindValue(':request_id', $entry['request_id'], PDO::PARAM_INT);

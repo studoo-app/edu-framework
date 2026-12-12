@@ -60,7 +60,7 @@ class DatabaseMysql implements DatabaseReplicaInterface
     private static function getOptions(): array
     {
         return [
-            PDO::ATTR_PERSISTENT           => false,
+            PDO::ATTR_PERSISTENT => false,
             \PDO\MYSQL::ATTR_INIT_COMMAND => 'SET NAMES utf8',
         ];
     }

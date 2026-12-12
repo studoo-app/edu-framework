@@ -47,12 +47,23 @@ class DatabasePgsql implements DatabaseReplicaInterface
             self::getDsn(true),
             DatabaseReplicaEnv::get('USER'),
             DatabaseReplicaEnv::get('PASSWORD'),
-            [
-                PDO::ATTR_PERSISTENT => false,
-                PDO::ATTR_TIMEOUT => DatabaseReplicaEnv::CONNECT_TIMEOUT,
-            ],
+            $this->getReadOptions(),
             SqlQueryLogger::SERVER_SLAVE
         );
+    }
+
+    /**
+     * Options PDO de la connexion au slave
+     *
+     * @return array<int, mixed>
+     */
+    private function getReadOptions(): array
+    {
+        $options = [];
+        $options[PDO::ATTR_PERSISTENT] = false;
+        $options[PDO::ATTR_TIMEOUT] = DatabaseReplicaEnv::CONNECT_TIMEOUT;
+
+        return $options;
     }
 
     /**
