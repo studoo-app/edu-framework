@@ -17,6 +17,7 @@ abstract class EnvironmentTestCase extends TestCase
     private const KEYS = [
         'EDU_TEST_ENV_HOST', 'EDU_TEST_ENV_PASSWORD', 'EDU_TEST_ENV_LOCAL', 'EDU_TEST_ENV_MISSING',
         'APP_ENV', 'DB_HOST_STATUS', 'DB_TYPE', 'DB_HOST', 'DB_SOCKET', 'DB_NAME', 'DB_USER',
+        'DB_SLAVE_HOST', 'DB_SLAVE_SOCKET', 'DB_SLAVE_USER', 'DB_SLAVE_PASSWORD', 'DB_SLAVE_NAME',
         'CACHE_DRIVER', 'CACHE_PREFIX', 'CACHE_TTL', 'REDIS_HOST', 'REDIS_PORT', 'REDIS_DB',
         'MONGODB_URI', 'MONGODB_DB', 'MAILER_DSN', 'MAILER_UI_PORT', 'SERVER_NAME',
     ];
@@ -128,6 +129,12 @@ abstract class EnvironmentTestCase extends TestCase
             public function databaseVersion(): array
             {
                 return $this->value('databaseVersion', new \RuntimeException('Connexion fermée'));
+            }
+
+            /** @return array{server: string, client: string, driver: string} */
+            public function databaseSlaveVersion(): array
+            {
+                return $this->value('databaseSlaveVersion', new \RuntimeException('Connexion fermée'));
             }
 
             /** @return string */

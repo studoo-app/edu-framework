@@ -41,16 +41,18 @@ class TraceablePDO extends PDO
      * @param string|null $username Nom d'utilisateur
      * @param string|null $password Mot de passe
      * @param array<int|string, mixed>|null $options Options du pilote PDO
+     * @param string $server Serveur de la connexion (SqlQueryLogger::SERVER_MASTER ou SERVER_SLAVE)
      */
     public function __construct(
         string $dsn,
         ?string $username = null,
         ?string $password = null,
-        ?array $options = null
+        ?array $options = null,
+        private readonly string $server = SqlQueryLogger::SERVER_MASTER
     ) {
         parent::__construct($dsn, $username, $password, $options);
         // Les statements retournés par prepare() et query() sont tracés à l'exécution
-        $this->setAttribute(PDO::ATTR_STATEMENT_CLASS, [TraceablePDOStatement::class]);
+        $this->setAttribute(PDO::ATTR_STATEMENT_CLASS, [TraceablePDOStatement::class, [$this->server]]);
     }
 
     /**
@@ -65,7 +67,7 @@ class TraceablePDO extends PDO
     {
         $start = microtime(true);
         $statement = parent::query($query, ...$fetchModeArgs);
-        SqlQueryLogger::collect($query, self::elapsedMs($start), self::rowCountOf($statement));
+        SqlQueryLogger::collect($query, self::elapsedMs($start), self::rowCountOf($statement), [], $this->server);
         return $statement;
     }
 
@@ -80,7 +82,12 @@ class TraceablePDO extends PDO
     {
         $start = microtime(true);
         $rows = parent::exec($statement);
-        SqlQueryLogger::collect($statement, self::elapsedMs($start), is_int($rows) ? $rows : null);
+        $affected = null;
+        if (is_int($rows) === true) {
+            $affected = $rows;
+        }
+
+        SqlQueryLogger::collect($statement, self::elapsedMs($start), $affected, [], $this->server);
         return $rows;
     }
 

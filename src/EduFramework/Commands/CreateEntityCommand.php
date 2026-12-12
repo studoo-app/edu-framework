@@ -362,7 +362,7 @@ class CreateEntityCommand extends CommandManage
         $methode->setBody(
             $collection . " = [];\n"
             . "\n"
-            . "\$dataService = DatabaseService::getConnect();\n"
+            . "\$dataService = DatabaseService::getReadConnect();\n"
             . "\$stmt = \$dataService->query('SELECT * FROM " . $table . "');\n"
             . "\n"
             . "while (\$row = \$stmt->fetch()) {\n"

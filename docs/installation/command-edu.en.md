@@ -176,7 +176,7 @@ class Ville
 
     There is no setter for the identifier: it is the database that assigns it (auto-increment). To create an entity, use the identifier `0`: `new Ville(0, 'Paris', '75000', 2200000)`.
 
-The repository has the read method `getVilles()`: the `SELECT * FROM ville` query and the hydration of the entity are already written.
+The repository has the read method `getVilles()`: the `SELECT * FROM ville` query and the hydration of the entity are already written. It reads with `DatabaseService::getReadConnect()`: the [slave](../build/dataservice.md#reading-from-a-slave-server-master-slave) server if one is configured, otherwise the usual database.
 
 !!! info "The table must exist"
 

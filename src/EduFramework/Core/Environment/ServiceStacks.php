@@ -14,6 +14,7 @@ namespace Studoo\EduFramework\Core\Environment;
 use Composer\InstalledVersions;
 use Studoo\EduFramework\Core\ConfigCore;
 use Studoo\EduFramework\Core\Mongo\MongoService;
+use Studoo\EduFramework\Core\Service\DatabaseServer;
 
 /**
  * Class ServiceStacks
@@ -49,7 +50,10 @@ class ServiceStacks
     {
         $type = (string) ConfigCore::getEnv('DB_TYPE');
         $stack = Stack::create('database', 'Base de données', 'Données de l\'application (DatabaseService, PDO)');
-        $stack['variables'] = ['DB_HOST_STATUS', 'DB_TYPE', 'DB_HOST', 'DB_SOCKET', 'DB_USER', 'DB_PASSWORD', 'DB_NAME', 'DATABASE_URL'];
+        $stack['variables'] = [
+            'DB_HOST_STATUS', 'DB_TYPE', 'DB_HOST', 'DB_SOCKET', 'DB_USER', 'DB_PASSWORD', 'DB_NAME', 'DATABASE_URL',
+            'DB_SLAVE_HOST', 'DB_SLAVE_SOCKET', 'DB_SLAVE_USER', 'DB_SLAVE_PASSWORD', 'DB_SLAVE_NAME',
+        ];
         $stack['product'] = self::DATABASE_PRODUCTS[$type] ?? 'MySQL';
 
         if (ConfigCore::getEnv('DB_HOST_STATUS') !== 'true') {
@@ -80,6 +84,43 @@ class ServiceStacks
             $stack['status'] = Stack::DOWN;
             $stack['statusText'] = 'non connectée';
             $stack['details']['Erreur'] = $exception->getMessage();
+            return $stack;
+        }
+
+        return $this->databaseSlave($stack, $type);
+    }
+
+    /**
+     * Serveur slave de la base de données (DB_SLAVE_HOST), s'il est configuré : adresse,
+     * utilisateur et état. Un slave injoignable ne rend pas la base indisponible
+     * (les lectures se font alors sur le master) : l'erreur est indiquée dans les détails
+     *
+     * @param array<string, mixed> $stack Stack de la base de données (master connecté)
+     * @param string $type DB_TYPE
+     * @return array<string, mixed>
+     */
+    private function databaseSlave(array $stack, string $type): array
+    {
+        if ($type === 'sqlite' || DatabaseServer::hasSlave() === false) {
+            return $stack;
+        }
+
+        $slave = DatabaseServer::slave();
+        $port = trim($slave->port);
+        if ($port === '') {
+            $port = self::defaultPort($type);
+        }
+
+        $stack['details']['Slave'] = $slave->host . ':' . $port;
+        $stack['details']['Utilisateur du slave'] = $slave->user;
+
+        try {
+            $version = $this->probe->databaseSlaveVersion();
+            $stack['details']['État du slave'] = 'connecté (lectures sur le slave)';
+            $stack['details']['Version du slave'] = $version['server'];
+        } catch (\Throwable $exception) {
+            $stack['details']['État du slave'] = 'injoignable (lectures sur le master)';
+            $stack['details']['Erreur du slave'] = $exception->getMessage();
         }
 
         return $stack;
@@ -221,12 +262,7 @@ class ServiceStacks
             return $stack;
         }
 
-        $defaultPort = '3306';
-        if ($type === 'pgsql') {
-            $defaultPort = '5432';
-        }
-
-        $port = Stack::env('DB_SOCKET', $defaultPort);
+        $port = Stack::env('DB_SOCKET', self::defaultPort($type));
         $stack['endpoint'] = Stack::env('DB_HOST', 'localhost') . ':' . $port;
         $stack['protocol'] = 'TCP ' . $port;
         $stack['tools'][] = Stack::tool('DbGate', 'DBGATE_PORT', '8082');
@@ -235,6 +271,21 @@ class ServiceStacks
         }
 
         return $stack;
+    }
+
+    /**
+     * Port par défaut d'un serveur de base de données : 5432 pour PostgreSQL, 3306 pour MySQL / MariaDB
+     *
+     * @param string $type DB_TYPE
+     * @return string
+     */
+    private static function defaultPort(string $type): string
+    {
+        if ($type === 'pgsql') {
+            return '5432';
+        }
+
+        return '3306';
     }
 
     /**

@@ -15,6 +15,7 @@ use PDO;
 use Studoo\EduFramework\Core\Controller\ControllerInterface;
 use Studoo\EduFramework\Core\Controller\Request;
 use Studoo\EduFramework\Core\Logs\LogsService;
+use Studoo\EduFramework\Core\Logs\SqlQueryLogger;
 use Studoo\EduFramework\Core\Profiler\Sql\SqlExplainAdvisor;
 use Studoo\EduFramework\Core\Profiler\Sql\SqlExplainer;
 use Studoo\EduFramework\Core\Profiler\Sql\SqlParamResolver;
@@ -54,6 +55,7 @@ class DebugSqlExplainController implements ControllerInterface
         'driver' => null,
         'server_version' => null,
         'read_only' => false,
+        'server' => 'master',
         'plan' => null,
         'analysis' => null,
         'accesses' => [],
@@ -76,6 +78,7 @@ class DebugSqlExplainController implements ControllerInterface
      * - id, token, query, duration_ms, rows_count, executions : requête SQL enregistrée
      * - params : paramètres de la requête (name, value, provided)
      * - driver, server_version : moteur de base de données
+     * - server : serveur qui a exécuté la requête (master ou slave), l'analyse est faite sur ce serveur
      * - read_only : la requête peut être exécutée par ANALYZE
      * - plan : plan estimé (statement, columns, rows)
      * - analysis : plan mesuré (statement, columns, rows, tree, time_ms, rows_count), null sans ANALYZE
@@ -111,7 +114,7 @@ class DebugSqlExplainController implements ControllerInterface
         $params = SqlParamResolver::resolve($entry['params'], $inspector->placeholders(), $request->get('params'));
         $response = $this->entryResponse($entry, $params, $inspector);
 
-        $pdo = $this->connection();
+        $pdo = $this->connection($entry['server']);
         $refusal = $this->refusal($inspector, $pdo);
         if ($refusal !== null || $pdo === null) {
             return $this->json($response, $refusal);
@@ -130,7 +133,9 @@ class DebugSqlExplainController implements ControllerInterface
             $params
         );
 
-        return $this->json($this->analyse($response, $explainer, $inspector, $bound, $request->get('analyze') === '1'));
+        $tableInspector = new SqlTableInspector($pdo);
+
+        return $this->json($this->analyse($response, $explainer, $inspector, $tableInspector, $bound, $request->get('analyze') === '1'));
     }
 
     /**
@@ -138,7 +143,7 @@ class DebugSqlExplainController implements ControllerInterface
      *
      * @param array{id: int, request_id: int, query: string, duration_ms: float, rows_count: int|null,
      *        params: array<int, array{name: int|string, value: mixed, type: int}>, executions: int,
-     *        event_date: string|null} $entry Requête SQL enregistrée
+     *        server: string, event_date: string|null} $entry Requête SQL enregistrée
      * @param array<int, array{name: int|string, value: mixed, type: int, provided: bool}> $params Paramètres
      * @param SqlQueryInspector $inspector Lecture du texte de la requête
      * @return array<string, mixed>
@@ -157,6 +162,7 @@ class DebugSqlExplainController implements ControllerInterface
                 $params
             ),
             'read_only' => $inspector->isReadOnly(),
+            'server' => $entry['server'],
         ]);
     }
 
@@ -206,6 +212,7 @@ class DebugSqlExplainController implements ControllerInterface
      * @param array<string, mixed> $response Réponse décrivant la requête
      * @param SqlExplainer $explainer Analyse du plan d'exécution
      * @param SqlQueryInspector $inspector Lecture du texte de la requête
+     * @param SqlTableInspector $tableInspector Structure des tables, lue sur la même connexion que le plan
      * @param array<int, array{name: int|string, value: mixed, type: int}> $bound Paramètres liés à la requête
      * @param bool $analyze Exécuter réellement la requête
      * @return array<string, mixed>
@@ -214,6 +221,7 @@ class DebugSqlExplainController implements ControllerInterface
         array $response,
         SqlExplainer $explainer,
         SqlQueryInspector $inspector,
+        SqlTableInspector $tableInspector,
         array $bound,
         bool $analyze
     ): array {
@@ -236,7 +244,7 @@ class DebugSqlExplainController implements ControllerInterface
             $response['message'] = 'EXPLAIN ANALYZE exécute réellement la requête : il est réservé aux requêtes de lecture (SELECT).';
         }
 
-        return $this->withAdvice($response, $inspector, $explainer->accesses($rows));
+        return $this->withAdvice($response, $inspector, $tableInspector, $explainer->accesses($rows));
     }
 
     /**
@@ -244,12 +252,17 @@ class DebugSqlExplainController implements ControllerInterface
      *
      * @param array<string, mixed> $response Réponse
      * @param SqlQueryInspector $inspector Lecture du texte de la requête
+     * @param SqlTableInspector $tableInspector Structure des tables
      * @param array<int, array<string, mixed>> $accesses Accès aux tables normalisés
      * @return array<string, mixed>
      */
-    private function withAdvice(array $response, SqlQueryInspector $inspector, array $accesses): array
-    {
-        $tables = (new SqlTableInspector(DatabaseService::getConnect()))->tables($inspector->tableNames());
+    private function withAdvice(
+        array $response,
+        SqlQueryInspector $inspector,
+        SqlTableInspector $tableInspector,
+        array $accesses
+    ): array {
+        $tables = $tableInspector->tables($inspector->tableNames());
         $advisor = new SqlExplainAdvisor($inspector, $accesses, $tables, [
             'executions' => (int) $response['executions'],
             'rows_count' => $response['rows_count'],
@@ -265,13 +278,20 @@ class DebugSqlExplainController implements ControllerInterface
     }
 
     /**
-     * Retourne la connexion à la base de données de l'application, null si elle n'est pas ouverte
+     * Retourne la connexion à la base de données de l'application, null si elle n'est pas ouverte :
+     * celle du slave si la requête y a été exécutée (le plan peut différer de celui du master),
+     * sinon celle du master
      *
+     * @param string $server Serveur qui a exécuté la requête (master ou slave)
      * @return PDO|null
      */
-    private function connection(): ?PDO
+    private function connection(string $server): ?PDO
     {
         try {
+            if ($server === SqlQueryLogger::SERVER_SLAVE) {
+                return DatabaseService::getReadConnect();
+            }
+
             return DatabaseService::getConnect();
         } catch (\Throwable) {
             return null;

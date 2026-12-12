@@ -72,6 +72,8 @@ It describes the runtime environment of the application in four parts:
 - **environment variables**: grouped as in the `.env` (`## << Config ...` blocks), with the `.env.example` description, the **value read by the application** and its **source**. A struck-through value is defined in a lower-priority source and is therefore overridden (example: in Docker, `DB_HOST` is `database`, the service name, and not `127.0.0.1` from the `.env`);
 - installed **PHP extensions** and **Composer packages**, with their version.
 
+If a **slave** is configured (`DB_SLAVE_HOST`), the database stack shows its address, user, version and state: *connecté (lectures sur le slave)* (connected, reads go to the slave), or *injoignable (lectures sur le master)* (unreachable, reads go to the master) with the error. An unreachable slave does not turn the database red: the application then reads from the master (see ["Reading from a slave server"](dataservice.en.md#reading-from-a-slave-server-master-slave)).
+
 The priority order of the variables is the one of `ConfigCore::loadEnv()`: process environment (variables passed by Docker in `compose.yaml`) > `.env.local` > `.env`. Missing `DB_*` and `REDIS_*` variables are derived from `DATABASE_URL` and `REDIS_URL`.
 
 !!! note "Secrets are never displayed"
@@ -181,6 +183,7 @@ Example response:
 In dev mode, every SQL query executed during an HTTP request is **measured and attached to the request token** (like Symfony's *Doctrine panel*). The profiler's SQL view (`/_debug/profiler#sql/{token}`) lists, for an HTTP request:
 
 - the **chronological table** of SQL queries: sequence number, query, duration (coloured above 20 ms and 100 ms), number of rows returned or affected, time;
+- a **Lu sur le slave** (read on the slave) badge on queries run by `DatabaseService::getReadConnect()` on the slave server (see ["Reading from a slave server"](dataservice.en.md#reading-from-a-slave-server-master-slave)): without the badge, the query went to the master;
 - a **badge** on identical queries executed several times: number of executions and cumulative time of the group (`×3 requêtes identiques — 4,5 ms au total`);
 - the **cumulative SQL time** and its **share of the HTTP request time** (Example: `12,3 ms — 34 % du temps de la requête HTTP (36,1 ms)`).
 
@@ -224,6 +227,8 @@ The detected findings include:
     The findings rely on the execution plan and on a reading of the query text: they are leads to validate. After creating an index, reload the application page then run the analysis again to compare both plans.
 
 ### EXPLAIN and EXPLAIN ANALYZE
+
+A query read on the slave is analysed **on the slave**: its plan can differ from the master's (indexes, statistics). Without a slave, or if the slave is unreachable, the analysis runs on the master.
 
 - **EXPLAIN** (default) shows the plan **estimated** by the optimiser: the query is not executed;
 - **EXPLAIN ANALYZE** **actually runs** the query and adds the real measurements: `ANALYZE` with MariaDB (`r_rows`, `r_filtered` columns), `EXPLAIN ANALYZE` with MySQL 8 (tree with `actual time`, `rows` and `loops`), execution time and row count with SQLite. This mode is restricted to read queries (`SELECT`) and runs inside a **rolled back transaction**.
@@ -272,6 +277,7 @@ Example response:
             "duration_ms": 1.0,
             "rows_count": 1,
             "has_params": false,
+            "server": "master",
             "event_date": "2026-10-17 15:04:25"
         }
     ]
@@ -279,6 +285,7 @@ Example response:
 ```
 
 - `queries`: chronological list of executions (`rows_count` is `null` if the driver does not provide the information, Example: `-1` for a `SELECT` on PostgreSQL);
+- `server`: server that ran the query, `master` or `slave` (see `getReadConnect()`);
 - `groups`: identical queries grouped together with their number of executions and their cumulative time.
 
 ## The EXPLAIN analysis API
@@ -502,7 +509,7 @@ The HTTP requests handled by the framework are recorded in a dedicated **SQLite*
 
 - file: `var/logs/core_logs.sqlite`
 - table: `serv_logs` (columns `id`, `event_date`, `event_desc`)
-- table: `serv_sql_logs` (columns `id`, `request_id` (HTTP request token), `query`, `duration_ms`, `rows_count`, `params` (parameter values as JSON, for the EXPLAIN analysis), `event_date`) — SQL queries collected by `SqlQueryLogger`, indexed on `request_id`
+- table: `serv_sql_logs` (columns `id`, `request_id` (HTTP request token), `query`, `duration_ms`, `rows_count`, `params` (parameter values as JSON, for the EXPLAIN analysis), `server` (`master` or `slave`), `event_date`) — SQL queries collected by `SqlQueryLogger`, indexed on `request_id`
 
 Collection is handled by the `HttpRequestLogger` class, in two steps like the Symfony profiler: the log line is **reserved at the start of the request** — its identifier (the *token*) is then available to the DevTool block of the debug bar, which links to the request details — then **completed at the end of the request** with the final status, the execution time and the memory. This is what makes it possible to measure, per request, the **execution time** and the **memory used** — two indicators also shown by the debug bar — whichever server serves it (built-in PHP server via `php bin/edu start`, or FrankenPHP in Docker). The `php bin/edu start` command parses the server output only to **display it in the console**: it no longer writes to the log database.
 
