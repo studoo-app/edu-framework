@@ -378,5 +378,29 @@ class TraceablePdoTest extends TestCase
         );
 
         $this->assertContains('params', $columns);
+        $this->assertContains('server', $columns);
+    }
+
+    /**
+     * Vérifie que la requête d'une connexion slave est enregistrée avec le serveur "slave",
+     * celle du master avec "master" (colonne server, utilisée par la barre de debug)
+     */
+    public function testQueriesRecordTheServerThatRanThem(): void
+    {
+        $_ENV['APP_ENV'] = 'dev';
+        $token = 104;
+        $this->startHttpRequest($token);
+
+        $master = PdoFactory::create('sqlite::memory:');
+        $slave = PdoFactory::create('sqlite::memory:', null, null, null, SqlQueryLogger::SERVER_SLAVE);
+        $master->query('SELECT 1');
+        $slave->query('SELECT 2');
+        $slave->prepare('SELECT 3')->execute();
+        SqlQueryLogger::flush();
+
+        $queries = LogsService::getSqlQueries($token);
+
+        $this->assertSame(['master', 'slave', 'slave'], array_column($queries, 'server'));
+        $this->assertSame('slave', LogsService::getSqlQuery($queries[2]['id'])['server']);
     }
 }

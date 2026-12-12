@@ -46,9 +46,11 @@ class TraceablePDOStatement extends PDOStatement
 
     /**
      * Constructeur appelé par PDO à chaque prepare() ou query()
-     * (PDO::ATTR_STATEMENT_CLASS est déclaré sans arguments de construction)
+     * (PDO::ATTR_STATEMENT_CLASS, déclaré par TraceablePDO avec son serveur)
+     *
+     * @param string $server Serveur de la connexion (SqlQueryLogger::SERVER_MASTER ou SERVER_SLAVE)
      */
-    protected function __construct()
+    protected function __construct(private readonly string $server = SqlQueryLogger::SERVER_MASTER)
     {
     }
 
@@ -107,7 +109,8 @@ class TraceablePDOStatement extends PDOStatement
             round((microtime(true) - $start) * 1000, 1),
             // @phpstan-ignore greaterOrEqual.alwaysTrue (le pilote pgsql retourne -1 pour un SELECT)
             ($rows !== null && $rows >= 0 ? $rows : null),
-            $this->capturedParams($params)
+            $this->capturedParams($params),
+            $this->server
         );
         return $result;
     }

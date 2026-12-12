@@ -13,6 +13,7 @@ namespace Studoo\EduFramework\Core\Service;
 
 use PDO;
 use Studoo\EduFramework\Core\ConfigCore;
+use Studoo\EduFramework\Core\Logs\SqlQueryLogger;
 
 /**
  * Class PdoFactory
@@ -37,16 +38,19 @@ class PdoFactory
      * @param string|null $username Nom d'utilisateur
      * @param string|null $password Mot de passe
      * @param array<int|string, mixed>|null $options Options du pilote PDO
+     * @param string $server Serveur de la connexion (SqlQueryLogger::SERVER_MASTER ou SERVER_SLAVE),
+     *        indiqué dans la barre de debug
      * @return PDO
      */
     public static function create(
         string $dsn,
         ?string $username = null,
         ?string $password = null,
-        ?array $options = null
+        ?array $options = null,
+        string $server = SqlQueryLogger::SERVER_MASTER
     ): PDO {
         if (self::shouldTrace() === true) {
-            return new TraceablePDO($dsn, $username, $password, $options);
+            return new TraceablePDO($dsn, $username, $password, $options, $server);
         }
 
         return new PDO($dsn, $username, $password, $options);

@@ -269,12 +269,12 @@ class LogsService
      *
      * @param int $tokenId Identifiant du log de la requête HTTP
      * @return array<int, array<string, mixed>> Liste des requêtes
-     *         (id, query, duration_ms, rows_count, has_params, event_date)
+     *         (id, query, duration_ms, rows_count, has_params, server, event_date)
      */
     public static function getSqlQueries(int $tokenId): array
     {
         $stmt = self::getConnect()->prepare(
-            'SELECT id, query, duration_ms, rows_count, params IS NOT NULL AS has_params, event_date '
+            'SELECT id, query, duration_ms, rows_count, params IS NOT NULL AS has_params, server, event_date '
             . 'FROM serv_sql_logs WHERE request_id = :request_id ORDER BY id ASC'
         );
         $stmt->bindValue(':request_id', $tokenId, PDO::PARAM_INT);
@@ -288,6 +288,7 @@ class LogsService
                 'duration_ms' => (float) $row['duration_ms'],
                 'rows_count' => ($row['rows_count'] === null ? null : (int) $row['rows_count']),
                 'has_params' => ((int) $row['has_params'] === 1),
+                'server' => (string) $row['server'],
                 'event_date' => $row['event_date'],
             ];
         }
@@ -303,12 +304,12 @@ class LogsService
      * @param int $sqlId Identifiant de la requête SQL (table serv_sql_logs)
      * @return array{id: int, request_id: int, query: string, duration_ms: float, rows_count: int|null,
      *         params: array<int, array{name: int|string, value: mixed, type: int}>, executions: int,
-     *         event_date: string|null}|null Requête SQL, null si elle n'existe pas
+     *         server: string, event_date: string|null}|null Requête SQL, null si elle n'existe pas
      */
     public static function getSqlQuery(int $sqlId): ?array
     {
         $stmt = self::getConnect()->prepare(
-            'SELECT s.id, s.request_id, s.query, s.duration_ms, s.rows_count, s.params, s.event_date, '
+            'SELECT s.id, s.request_id, s.query, s.duration_ms, s.rows_count, s.params, s.server, s.event_date, '
             . '(SELECT COUNT(*) FROM serv_sql_logs c WHERE c.request_id = s.request_id AND c.query = s.query) '
             . 'AS executions FROM serv_sql_logs s WHERE s.id = :id'
         );
@@ -329,6 +330,7 @@ class LogsService
             'rows_count' => ($row['rows_count'] === null ? null : (int) $row['rows_count']),
             'params' => SqlQueryLogger::decodeParams($row['params']),
             'executions' => (int) $row['executions'],
+            'server' => (string) $row['server'],
             'event_date' => ($row['event_date'] === null ? null : (string) $row['event_date']),
         ];
     }

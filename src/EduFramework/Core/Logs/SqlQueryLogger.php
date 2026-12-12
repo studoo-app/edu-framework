@@ -34,9 +34,15 @@ class SqlQueryLogger
     /**
      * Requêtes SQL collectées pendant la requête HTTP en cours :
      * chaque entrée porte le token de la requête HTTP au moment de l'exécution
-     * @var array<int, array{request_id: int, query: string, duration_ms: float, rows_count: int|null, params: string|null}>
+     * @var array<int, array{request_id: int, query: string, duration_ms: float, rows_count: int|null, params: string|null, server: string}>
      */
     private static array $buffer = [];
+
+    /** Serveur de la requête SQL : connexion principale (master) */
+    public const string SERVER_MASTER = 'master';
+
+    /** Serveur de la requête SQL : connexion de lecture (slave, voir DatabaseService::getReadConnect()) */
+    public const string SERVER_SLAVE = 'slave';
 
     /**
      * Longueur maximale (en octets) conservée pour la valeur d'un paramètre de type chaîne
@@ -56,13 +62,15 @@ class SqlQueryLogger
      * @param int|null $rowsCount Nombre de lignes retournées ou affectées, null si indisponible
      * @param array<int, array{name: int|string, value: mixed, type: int}> $params Paramètres liés à
      *        la requête (statement préparé), utilisés par le profiler pour rejouer la requête (EXPLAIN)
+     * @param string $server Serveur qui a exécuté la requête (SERVER_MASTER ou SERVER_SLAVE)
      * @return void
      */
     public static function collect(
         string $query,
         float $durationMs,
         int|null $rowsCount = null,
-        array $params = []
+        array $params = [],
+        string $server = self::SERVER_MASTER
     ): void {
         $requestId = HttpRequestLogger::getCurrentLogId();
         if ($requestId === null) {
@@ -75,6 +83,7 @@ class SqlQueryLogger
             'duration_ms' => round($durationMs, 1),
             'rows_count' => $rowsCount,
             'params' => self::encodeParams($params),
+            'server' => ($server === self::SERVER_SLAVE ? self::SERVER_SLAVE : self::SERVER_MASTER),
         ];
     }
 
@@ -200,8 +209,8 @@ class SqlQueryLogger
             $pdo = LogsService::getConnect();
             $pdo->beginTransaction();
             $stmt = $pdo->prepare(
-                'INSERT INTO serv_sql_logs (request_id, query, duration_ms, rows_count, params) '
-                . 'VALUES (:request_id, :query, :duration_ms, :rows_count, :params)'
+                'INSERT INTO serv_sql_logs (request_id, query, duration_ms, rows_count, params, server) '
+                . 'VALUES (:request_id, :query, :duration_ms, :rows_count, :params, :server)'
             );
             foreach ($buffer as $entry) {
                 $stmt->bindValue(':request_id', $entry['request_id'], PDO::PARAM_INT);
@@ -217,6 +226,7 @@ class SqlQueryLogger
                     $entry['params'],
                     ($entry['params'] === null ? PDO::PARAM_NULL : PDO::PARAM_STR)
                 );
+                $stmt->bindValue(':server', $entry['server'], PDO::PARAM_STR);
                 $stmt->execute();
             }
             $pdo->commit();

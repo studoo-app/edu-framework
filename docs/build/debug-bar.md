@@ -181,6 +181,7 @@ Exemple de réponse :
 En mode dev, chaque requête SQL exécutée pendant une requête HTTP est **mesurée et rattachée au token de la requête** (comme le *Doctrine panel* de Symfony). La vue SQL du profiler (`/_debug/profiler#sql/{token}`) liste pour une requête HTTP :
 
 - le **tableau chronologique** des requêtes SQL : numéro d'ordre, requête, durée (colorée au-delà de 20 ms et 100 ms), nombre de lignes retournées ou affectées, heure ;
+- un badge **Lu sur le slave** sur les requêtes exécutées par `DatabaseService::getReadConnect()` sur le serveur slave (voir [« Lire sur un serveur slave »](dataservice.md#lire-sur-un-serveur-slave-master-slave)) : sans badge, la requête est partie sur le master ;
 - un **badge** sur les requêtes identiques exécutées plusieurs fois : nombre d'exécutions et temps cumulé du groupe (`×3 requêtes identiques — 4,5 ms au total`) ;
 - le **temps SQL cumulé** et sa **part du temps de la requête HTTP** (Exemple : `12,3 ms — 34 % du temps de la requête HTTP (36,1 ms)`).
 
@@ -224,6 +225,8 @@ Les constats repérés sont notamment :
     Les constats s'appuient sur le plan d'exécution et sur une lecture du texte de la requête : ce sont des pistes à valider. Après avoir créé un index, rechargez la page de l'application puis relancez l'analyse pour comparer les deux plans.
 
 ### EXPLAIN et EXPLAIN ANALYZE
+
+Une requête lue sur le slave est analysée **sur le slave** : son plan peut différer de celui du master (index, statistiques). Sans slave, ou si le slave est injoignable, l'analyse se fait sur le master.
 
 - **EXPLAIN** (par défaut) affiche le plan **estimé** par l'optimiseur : la requête n'est pas exécutée ;
 - **EXPLAIN ANALYZE** exécute **réellement** la requête et ajoute les mesures réelles : `ANALYZE` sous MariaDB (colonnes `r_rows`, `r_filtered`), `EXPLAIN ANALYZE` sous MySQL 8 (arbre avec `actual time`, `rows` et `loops`), temps d'exécution et nombre de lignes sous SQLite. Ce mode est réservé aux requêtes de lecture (`SELECT`) et s'exécute dans une **transaction annulée**.
@@ -272,6 +275,7 @@ Exemple de réponse :
             "duration_ms": 1.0,
             "rows_count": 1,
             "has_params": false,
+            "server": "master",
             "event_date": "2026-10-17 15:04:25"
         }
     ]
@@ -279,6 +283,7 @@ Exemple de réponse :
 ```
 
 - `queries` : liste chronologique des exécutions (`rows_count` à `null` si le pilote ne fournit pas l'information, Exemple : `-1` pour un `SELECT` sous PostgreSQL) ;
+- `server` : serveur qui a exécuté la requête, `master` ou `slave` (voir `getReadConnect()`) ;
 - `groups` : requêtes identiques regroupées avec leur nombre d'exécutions et leur temps cumulé.
 
 ## L'API d'analyse EXPLAIN
@@ -502,7 +507,7 @@ Les requêtes HTTP traitées par le framework sont enregistrées dans une base *
 
 - fichier : `var/logs/core_logs.sqlite`
 - table : `serv_logs` (colonnes `id`, `event_date`, `event_desc`)
-- table : `serv_sql_logs` (colonnes `id`, `request_id` (token de la requête HTTP), `query`, `duration_ms`, `rows_count`, `params` (valeurs des paramètres en JSON, pour l'analyse EXPLAIN), `event_date`) — requêtes SQL collectées par `SqlQueryLogger`, indexée sur `request_id`
+- table : `serv_sql_logs` (colonnes `id`, `request_id` (token de la requête HTTP), `query`, `duration_ms`, `rows_count`, `params` (valeurs des paramètres en JSON, pour l'analyse EXPLAIN), `server` (`master` ou `slave`), `event_date`) — requêtes SQL collectées par `SqlQueryLogger`, indexée sur `request_id`
 
 La collecte est assurée par la classe `HttpRequestLogger`, en deux temps comme le profiler de Symfony : la ligne de log est **réservée en début de requête** — son identifiant (le *token*) est alors disponible pour le bloc DevTool de la barre de debug, qui fait le lien vers le descriptif de la requête — puis **complétée en fin de requête** avec le statut final, le temps d'exécution et la mémoire. C'est ce qui permet de mesurer par requête le **temps d'exécution** et la **mémoire utilisée** — deux indicateurs également affichés par la barre de debug — quel que soit le serveur qui la sert (serveur PHP intégré via `php bin/edu start`, ou FrankenPHP dans Docker). La commande `php bin/edu start` analyse la sortie du serveur uniquement pour l'**afficher dans la console** : elle n'écrit plus dans la base des logs.
 

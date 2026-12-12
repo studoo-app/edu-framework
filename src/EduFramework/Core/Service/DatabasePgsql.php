@@ -12,6 +12,7 @@
 namespace Studoo\EduFramework\Core\Service;
 
 use PDO;
+use Studoo\EduFramework\Core\Logs\SqlQueryLogger;
 use Studoo\EduFramework\Core\ConfigCore;
 
 /**
@@ -46,7 +47,8 @@ class DatabasePgsql implements DatabaseReplicaInterface
             self::getDsn(true),
             DatabaseReplicaEnv::get('USER'),
             DatabaseReplicaEnv::get('PASSWORD'),
-            [PDO::ATTR_PERSISTENT => false, PDO::ATTR_TIMEOUT => DatabaseReplicaEnv::CONNECT_TIMEOUT]
+            [PDO::ATTR_PERSISTENT => false, PDO::ATTR_TIMEOUT => DatabaseReplicaEnv::CONNECT_TIMEOUT],
+            SqlQueryLogger::SERVER_SLAVE
         );
     }
 

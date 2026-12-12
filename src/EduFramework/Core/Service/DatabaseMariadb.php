@@ -12,6 +12,7 @@
 namespace Studoo\EduFramework\Core\Service;
 
 use PDO;
+use Studoo\EduFramework\Core\Logs\SqlQueryLogger;
 use Studoo\EduFramework\Core\ConfigCore;
 
 class DatabaseMariadb implements DatabaseReplicaInterface
@@ -46,7 +47,8 @@ class DatabaseMariadb implements DatabaseReplicaInterface
             ';dbname=' . DatabaseReplicaEnv::get('NAME'),
             DatabaseReplicaEnv::get('USER'),
             DatabaseReplicaEnv::get('PASSWORD'),
-            self::getOptions() + [PDO::ATTR_TIMEOUT => DatabaseReplicaEnv::CONNECT_TIMEOUT]
+            self::getOptions() + [PDO::ATTR_TIMEOUT => DatabaseReplicaEnv::CONNECT_TIMEOUT],
+            SqlQueryLogger::SERVER_SLAVE
         );
     }
 

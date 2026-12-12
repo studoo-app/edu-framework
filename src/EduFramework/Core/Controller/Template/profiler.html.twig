@@ -1149,6 +1149,9 @@
 
                     var tdQuery = el('td');
                     tdQuery.appendChild(el('pre', 'sql-query', entry.query));
+                    if (entry.server === 'slave') {
+                        tdQuery.appendChild(el('div', 'sql-group-badge', 'Lu sur le slave'));
+                    }
                     var group = groups[entry.query];
                     if (group !== undefined && group.count > 1) {
                         tdQuery.appendChild(el('div', 'sql-group-badge',
@@ -1252,6 +1255,7 @@
                 if (data.rows_count !== null) { parts.push(['Lignes', formatInt(data.rows_count)]); }
                 if (data.executions > 1) { parts.push(['Exécutions', '×' + data.executions]); }
                 if (engineLabel(data) !== '') { parts.push(['Base', engineLabel(data)]); }
+                if (data.server === 'slave') { parts.push(['Serveur', 'slave']); }
                 parts.forEach(function(part, index) {
                     if (index > 0) { meta.appendChild(document.createTextNode(' — ')); }
                     meta.appendChild(document.createTextNode(part[0] + ' : '));

@@ -48,11 +48,14 @@ class LogsInitialiser
                                         duration_ms REAL NOT NULL,
                                         rows_count INTEGER,
                                         params TEXT,
+                                        server TEXT NOT NULL DEFAULT 'master',
                                         event_date TEXT DEFAULT (datetime('now'))
                                     )");
             $pdo->exec("CREATE INDEX IF NOT EXISTS idx_serv_sql_logs_request_id ON serv_sql_logs (request_id)");
             // Base des logs créée avant l'ajout des paramètres des requêtes (EXPLAIN du profiler)
             $this->addColumnIfMissing($pdo, 'serv_sql_logs', 'params', 'TEXT');
+            // Base des logs créée avant le serveur master / slave des requêtes
+            $this->addColumnIfMissing($pdo, 'serv_sql_logs', 'server', "TEXT NOT NULL DEFAULT 'master'");
 
             // Table des profils de code (profiler de la barre de debug), un profil
             // par requête HTTP, rattaché par l'identifiant du log de la requête (request_id)
