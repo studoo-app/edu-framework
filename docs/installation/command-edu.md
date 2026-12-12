@@ -176,7 +176,7 @@ class Ville
 
     Il n'y a pas de setter pour l'identifiant : c'est la base de données qui l'attribue (auto-incrément). Pour créer une entité, on utilise l'identifiant `0` : `new Ville(0, 'Paris', '75000', 2200000)`.
 
-Le repository possède la méthode de lecture `getVilles()` : la requête `SELECT * FROM ville` et l'hydratation de l'entité sont déjà écrites.
+Le repository possède la méthode de lecture `getVilles()` : la requête `SELECT * FROM ville` et l'hydratation de l'entité sont déjà écrites. Elle lit avec `DatabaseService::getReadConnect()` : le serveur [slave](../build/dataservice.md#lire-sur-un-serveur-slave-master-slave) s'il est configuré, sinon la base habituelle.
 
 !!! info "La table doit exister"
 

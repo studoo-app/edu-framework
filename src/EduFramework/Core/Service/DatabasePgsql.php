@@ -18,7 +18,7 @@ use Studoo\EduFramework\Core\ConfigCore;
  * Connexion à une base PostgreSQL (DB_TYPE=pgsql)
  * Nécessite l'extension PHP pdo_pgsql
  */
-class DatabasePgsql implements DatabaseInterface
+class DatabasePgsql implements DatabaseReplicaInterface
 {
     /**
      * La connexion est traçable (requêtes SQL mesurées) uniquement en mode dev
@@ -36,20 +36,40 @@ class DatabasePgsql implements DatabaseInterface
     }
 
     /**
+     * Connexion au serveur slave (variables DB_SLAVE_*)
+     *
+     * @return PDO
+     */
+    public function getReadManager(): PDO
+    {
+        return PdoFactory::create(
+            self::getDsn(true),
+            DatabaseReplicaEnv::get('USER'),
+            DatabaseReplicaEnv::get('PASSWORD'),
+            [PDO::ATTR_PERSISTENT => false, PDO::ATTR_TIMEOUT => DatabaseReplicaEnv::CONNECT_TIMEOUT]
+        );
+    }
+
+    /**
      * DSN PostgreSQL : le port est omis si DB_SOCKET est vide (port par défaut 5432)
      * Exemple : pgsql:host=127.0.0.1;port=5432;dbname=app_db
      *
+     * @param bool $slave true pour le DSN du serveur slave (variables DB_SLAVE_*)
      * @return string
      */
-    public static function getDsn(): string
+    public static function getDsn(bool $slave = false): string
     {
-        $dsn = 'pgsql:host=' . ConfigCore::getEnv("DB_HOST");
+        $read = static fn (string $name): string => $slave === true
+            ? DatabaseReplicaEnv::get($name)
+            : (string) ConfigCore::getEnv('DB_' . $name);
 
-        $port = trim((string) ConfigCore::getEnv("DB_SOCKET"));
+        $dsn = 'pgsql:host=' . $read('HOST');
+
+        $port = trim($read('SOCKET'));
         if ($port !== '') {
             $dsn .= ';port=' . $port;
         }
 
-        return $dsn . ';dbname=' . ConfigCore::getEnv("DB_NAME");
+        return $dsn . ';dbname=' . $read('NAME');
     }
 }

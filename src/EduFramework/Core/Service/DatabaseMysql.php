@@ -14,7 +14,7 @@ namespace Studoo\EduFramework\Core\Service;
 use PDO;
 use Studoo\EduFramework\Core\ConfigCore;
 
-class DatabaseMysql implements DatabaseInterface
+class DatabaseMysql implements DatabaseReplicaInterface
 {
     /**
      * La connexion est traçable (requêtes SQL mesurées) uniquement en mode dev
@@ -29,10 +29,37 @@ class DatabaseMysql implements DatabaseInterface
             ';dbname=' . ConfigCore::getEnv("DB_NAME"),
             ConfigCore::getEnv("DB_USER"),
             ConfigCore::getEnv("DB_PASSWORD"),
-            [
-             PDO::ATTR_PERSISTENT            => false,
-             \PDO\MYSQL::ATTR_INIT_COMMAND    => 'SET NAMES utf8',
-            ]
+            self::getOptions()
         );
+    }
+
+    /**
+     * Connexion au serveur slave (variables DB_SLAVE_*)
+     *
+     * @return PDO
+     */
+    public function getReadManager(): PDO
+    {
+        return PdoFactory::create(
+            'mysql:host=' . DatabaseReplicaEnv::get('HOST') .
+            ';port=' . DatabaseReplicaEnv::get('SOCKET') .
+            ';dbname=' . DatabaseReplicaEnv::get('NAME'),
+            DatabaseReplicaEnv::get('USER'),
+            DatabaseReplicaEnv::get('PASSWORD'),
+            self::getOptions() + [PDO::ATTR_TIMEOUT => DatabaseReplicaEnv::CONNECT_TIMEOUT]
+        );
+    }
+
+    /**
+     * Options PDO communes au master et au slave
+     *
+     * @return array<int, mixed>
+     */
+    private static function getOptions(): array
+    {
+        return [
+            PDO::ATTR_PERSISTENT           => false,
+            \PDO\MYSQL::ATTR_INIT_COMMAND => 'SET NAMES utf8',
+        ];
     }
 }
