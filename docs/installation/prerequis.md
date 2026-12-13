@@ -1,21 +1,62 @@
 # Avant de démarrer
 
-Avant l'installation du framework vous devez avoir sur votre poste de travail les composants suivants
+Deux façons de travailler avec le framework s'offrent à vous :
+
+- **Installation sur votre système** : PHP, Composer et les outils sont installés directement sur votre poste, l'application démarre avec `php bin/edu start`.
+- **Installation via Docker** : l'application et ses services tournent dans des conteneurs, seul Docker est installé sur votre poste.
+
+Chaque option a ses avantages et ses inconvénients : comparez-les, puis installez uniquement les composants de l'option choisie.
+
+## Choisir son mode d'installation
+
+|                                   | :octicons-device-desktop-16: Sur son système                                                                     | :simple-docker: Via Docker                                                                                      |
+|-----------------------------------|------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
+| **Composants à installer**        | Gestionnaire de paquets, Git, PHP 8.4 et ses extensions, Composer, cURL                                          | Git et Docker Desktop                                                                                           |
+| **Mise en route**                 | :material-alert: Plusieurs installations, extensions à activer à la main dans le `php.ini`                       | :material-check: Une commande : `docker compose up -d --build` (le premier build prend quelques minutes)        |
+| **Version de PHP**                | :material-alert: Celle de votre poste : à mettre à jour vous-même, partagée par tous vos projets                 | :material-check: PHP 8.4 et toutes les extensions sont fournis par l'image, identiques pour tout le monde       |
+| **Proximité avec la production**  | :material-alert: Votre poste diffère du serveur (OS, versions, configuration)                                    | :material-check: Même base que l'image de [production](../deploy/index.md)                                      |
+| **Performances**                  | :material-check: Natives : démarrage et exécution rapides                                                        | :material-alert: Plus lent sur macOS et Windows, à cause du partage des fichiers entre le poste et le conteneur |
+| **Ressources de la machine**      | :material-check: Légères                                                                                         | :material-alert: Docker Desktop consomme de la mémoire et de l'espace disque, pénible sur une machine modeste   |
+| **Prérequis matériel**            | :material-check: Aucun                                                                                           | :material-alert: Virtualisation activée (WSL 2 sous Windows)                                                    |
+| **Commandes du framework**        | :material-check: Directes : `php bin/edu ...`                                                                    | :material-alert: Préfixées : `docker compose exec frankenphp php bin/edu ...`                                   |
+| **Débogage dans l'IDE**           | :material-check: L'IDE utilise directement le PHP du poste                                                       | :material-alert: Configuration supplémentaire (interpréteur distant, correspondance des chemins)                |
+| **Plusieurs projets en parallèle**| :material-alert: Une seule version de PHP active à la fois                                                       | :material-check: Chaque projet a ses conteneurs, ports paramétrables dans le `.env`                             |
+| **Apprentissage**                 | :material-check: Vous apprenez à maîtriser chaque brique de votre poste de travail                               | :material-alert: Notions Docker à acquérir (image, conteneur, volume)                                           |
+| **Désinstallation**               | :material-alert: Chaque outil est à désinstaller séparément                                                      | :material-check: `docker compose down` puis suppression des images                                              |
+
+!!! tip "Le meilleur des deux mondes"
+
+    Rien ne vous empêche de combiner les deux : PHP sur votre poste pour la rapidité, et les services (MariaDB, Mailpit...) dans Docker pour ne pas les installer. C'est le flux décrit dans [Démarrer les services](start-services.md).
 
 ## Liste des composants nécessaires
 
-Voici la liste des composants nécessaires pour assurer le bon déroulement du projet. Pour chaque composant, nous avons réalisé une page d'aide à l'installation et à l'utilisation :
+Pour chaque composant, nous avons réalisé une page d'aide à l'installation et à l'utilisation :
 
-- [ ] [:simple-homebrew: Gestionnaire de paquets](prerequis.md#gestionnaire-de-paquets)
-- [ ] [:simple-git: Gestionnaire des versions](prerequis.md#gestionnaire-des-versions)
-- [ ] [:simple-php: Environnement de développement](prerequis.md#environnement-de-developpement) 
-    * [ ] OpenSSL extension
-    * [ ] mbstring extension
-    * [ ] pdo_mysql extension
-    * [ ] pdo_sqlite extension
-- [ ] [:simple-composer: Gestionnaire de dépendance](prerequis.md#gestionnaire-de-dependance)
-- [ ] [:simple-curl: Commande CURL](prerequis.md#commande-curl) 
-- [ ] [:simple-docker: Environnement local](prerequis.md#environnement-local) 
+=== ":octicons-device-desktop-16: Installation sur son système"
+
+    - [ ] [:simple-homebrew: Gestionnaire de paquets](prerequis.md#gestionnaire-de-paquets)
+    - [ ] [:simple-git: Gestionnaire des versions](prerequis.md#gestionnaire-des-versions)
+    - [ ] [:simple-php: Environnement de développement](prerequis.md#environnement-de-developpement) 
+        * [ ] OpenSSL extension
+        * [ ] mbstring extension
+        * [ ] pdo_mysql extension
+        * [ ] pdo_sqlite extension
+    - [ ] [:simple-composer: Gestionnaire de dépendance](prerequis.md#gestionnaire-de-dependance)
+    - [ ] [:simple-curl: Commande CURL](prerequis.md#commande-curl) 
+    - [ ] [:simple-docker: Environnement local](prerequis.md#environnement-local) (conseillé pour les services)
+
+=== ":simple-docker: Installation via Docker"
+
+    - [ ] [:simple-git: Gestionnaire des versions](prerequis.md#gestionnaire-des-versions)
+    - [ ] [:simple-docker: Environnement local](prerequis.md#environnement-local)
+
+    Sans PHP ni Composer sur votre poste, créez le projet avec l'image Docker officielle de Composer (remplacez **NOM_DU_PROJET** par le nom de votre projet) :
+
+    ```bash
+    docker run --rm -v "$PWD":/app -w /app composer create-project studoo/edu-framework-skeleton NOM_DU_PROJET --ignore-platform-reqs
+    ```
+
+    Puis suivez la page [L'application dans Docker](docker.md).
 
 ___
 
