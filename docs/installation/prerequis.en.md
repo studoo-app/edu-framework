@@ -1,21 +1,62 @@
 # Before you start
 
-Before installing the framework, you must have the following components on your workstation
+There are two ways to work with the framework:
+
+- **Installing on your system**: PHP, Composer and the tools are installed directly on your computer, and the application starts with `php bin/edu start`.
+- **Installing with Docker**: the application and its services run in containers, and only Docker is installed on your computer.
+
+Each option has its pros and cons: compare them, then install only the components of the option you choose.
+
+## Choosing how to install
+
+|                                   | :octicons-device-desktop-16: On your system                                                                      | :simple-docker: With Docker                                                                                     |
+|-----------------------------------|------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
+| **Components to install**         | Package manager, Git, PHP 8.4 and its extensions, Composer, cURL                                                 | Git and Docker Desktop                                                                                          |
+| **Getting started**               | :material-alert: Several installations, extensions to enable by hand in `php.ini`                                | :material-check: One command: `docker compose up -d --build` (the first build takes a few minutes)              |
+| **PHP version**                   | :material-alert: Your computer's: you update it yourself, and all your projects share it                         | :material-check: PHP 8.4 and every extension come with the image, identical for everyone                        |
+| **Closeness to production**       | :material-alert: Your computer differs from the server (OS, versions, configuration)                             | :material-check: Same base as the [production](../deploy/index.md) image                                        |
+| **Performance**                   | :material-check: Native: fast start-up and execution                                                             | :material-alert: Slower on macOS and Windows, because files are shared between the computer and the container   |
+| **Machine resources**             | :material-check: Light                                                                                           | :material-alert: Docker Desktop uses memory and disk space, painful on a modest machine                         |
+| **Hardware requirements**         | :material-check: None                                                                                            | :material-alert: Virtualisation enabled (WSL 2 on Windows)                                                      |
+| **Framework commands**            | :material-check: Direct: `php bin/edu ...`                                                                       | :material-alert: Prefixed: `docker compose exec frankenphp php bin/edu ...`                                     |
+| **Debugging in the IDE**          | :material-check: The IDE uses your computer's PHP directly                                                       | :material-alert: Extra configuration (remote interpreter, path mappings)                                        |
+| **Several projects side by side** | :material-alert: Only one PHP version active at a time                                                           | :material-check: Each project has its own containers, ports configurable in `.env`                              |
+| **Learning**                      | :material-check: You learn to master every part of your workstation                                              | :material-alert: Docker concepts to learn (image, container, volume)                                            |
+| **Uninstalling**                  | :material-alert: Each tool has to be uninstalled separately                                                      | :material-check: `docker compose down`, then remove the images                                                  |
+
+!!! tip "The best of both worlds"
+
+    Nothing stops you from combining the two: PHP on your computer for speed, and the services (MariaDB, Mailpit...) in Docker so you don't have to install them. This is the workflow described in [Starting the services](start-services.md).
 
 ## List of required components
 
-Here is the list of components required for the project to run smoothly. For each component, we have written a page to help you install and use it:
+For each component, we have written a page to help you install and use it:
 
-- [ ] [:simple-homebrew: Package manager](prerequis.md#package-manager)
-- [ ] [:simple-git: Version manager](prerequis.md#version-manager)
-- [ ] [:simple-php: Development environment](prerequis.md#development-environment) 
-    * [ ] OpenSSL extension
-    * [ ] mbstring extension
-    * [ ] pdo_mysql extension
-    * [ ] pdo_sqlite extension
-- [ ] [:simple-composer: Dependency manager](prerequis.md#dependency-manager)
-- [ ] [:simple-curl: CURL command](prerequis.md#curl-command) 
-- [ ] [:simple-docker: Local environment](prerequis.md#local-environment) 
+=== ":octicons-device-desktop-16: Installing on your system"
+
+    - [ ] [:simple-homebrew: Package manager](prerequis.md#package-manager)
+    - [ ] [:simple-git: Version manager](prerequis.md#version-manager)
+    - [ ] [:simple-php: Development environment](prerequis.md#development-environment) 
+        * [ ] OpenSSL extension
+        * [ ] mbstring extension
+        * [ ] pdo_mysql extension
+        * [ ] pdo_sqlite extension
+    - [ ] [:simple-composer: Dependency manager](prerequis.md#dependency-manager)
+    - [ ] [:simple-curl: CURL command](prerequis.md#curl-command) 
+    - [ ] [:simple-docker: Local environment](prerequis.md#local-environment) (recommended for the services)
+
+=== ":simple-docker: Installing with Docker"
+
+    - [ ] [:simple-git: Version manager](prerequis.md#version-manager)
+    - [ ] [:simple-docker: Local environment](prerequis.md#local-environment)
+
+    Without PHP or Composer on your computer, create the project with the official Composer Docker image (replace **PROJECT_NAME** with the name of your project):
+
+    ```bash
+    docker run --rm -v "$PWD":/app -w /app composer create-project studoo/edu-framework-skeleton PROJECT_NAME --ignore-platform-reqs
+    ```
+
+    Then follow the page [The application in Docker](docker.md).
 
 ___
 
